@@ -18,6 +18,7 @@ pub const SHORTCUT_ACTIONS: &[(&str, &str, &str)] = &[
     ("files", "文件搜索", "Alt+Shift+E"),
     ("shot", "截图", "Alt+Shift+S"),
     ("ocr", "截图翻译", "Alt+Shift+X"),
+    ("widget", "悬浮便签", "Alt+Shift+N"),
     ("main", "主窗口", ""),
 ];
 
@@ -56,6 +57,18 @@ pub struct Settings {
     pub ocr_engine: String,
     /// Folder for saved screenshots; empty means Pictures\Pocket.
     pub screenshot_dir: String,
+    /// Floating widget (notes, todos, focus timer) stays above other windows.
+    pub widget_on_top: bool,
+    /// Widget background opacity in percent (40–100).
+    pub widget_opacity: u32,
+    /// Focus timer lengths in minutes.
+    pub focus_minutes: u32,
+    pub break_minutes: u32,
+    pub long_break_minutes: u32,
+    /// Every n-th break is a long one.
+    pub long_break_every: u32,
+    /// Start the break automatically when a focus session ends.
+    pub focus_auto_break: bool,
     /// Look for a new version on GitHub at startup and every few hours.
     pub update_check: bool,
     /// Folders to index for file search; empty means every fixed drive.
@@ -79,6 +92,13 @@ impl Default for Settings {
             ocr_engine: "windows".into(),
             screenshot_dir: String::new(),
             update_check: true,
+            widget_on_top: true,
+            widget_opacity: 100,
+            focus_minutes: 25,
+            break_minutes: 5,
+            long_break_minutes: 15,
+            long_break_every: 4,
+            focus_auto_break: true,
             search_roots: Vec::new(),
             search_excludes: [r"C:\Windows", "$Recycle.Bin", "System Volume Information", "node_modules", ".git", "__pycache__"]
                 .map(String::from)
@@ -147,6 +167,15 @@ pub fn merge(cur: &Settings, patch: &Value) -> Result<Settings, String> {
     }
     if !["windows", "paddle"].contains(&next.ocr_engine.as_str()) {
         return Err(format!("未知识别引擎：{}", next.ocr_engine));
+    }
+    if !(40..=100).contains(&next.widget_opacity) {
+        return Err("便签透明度需在 40% 到 100% 之间".into());
+    }
+    if !(1..=180).contains(&next.focus_minutes) || !(1..=60).contains(&next.break_minutes) || !(1..=90).contains(&next.long_break_minutes) {
+        return Err("专注 1–180 分钟，休息 1–60 分钟，长休息 1–90 分钟".into());
+    }
+    if !(2..=10).contains(&next.long_break_every) {
+        return Err("长休息间隔需在 2 到 10 个专注之间".into());
     }
     if !(50..=20_000).contains(&next.clipboard_max_items) {
         return Err("剪贴板保留数量需在 50 到 20000 之间".into());

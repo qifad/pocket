@@ -1,4 +1,5 @@
 import "../styles/setup";
+import "../desk/desk.css";
 import "./main.css";
 import React from "react";
 import ReactDOM from "react-dom/client";

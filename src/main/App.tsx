@@ -5,6 +5,7 @@ import { api, useLive, useSettings } from "../lib/api";
 import { anim } from "../lib/motion";
 import { ClipboardPage } from "./ClipboardPage";
 import { FileSearchPage } from "./FileSearchPage";
+import { NotesPage } from "./NotesPage";
 import { OcrPage } from "./OcrPage";
 import { ShotsPage } from "./ShotsPage";
 import { ALL_PAGES, pageById } from "./pages";
@@ -92,6 +93,7 @@ export function App() {
       case "search": return <FileSearchPage />;
       case "ocr": return <OcrPage settings={settings} />;
       case "shots": return <ShotsPage settings={settings} />;
+      case "notes": return <NotesPage settings={settings} update={update} />;
       case "snippets": return <SnippetsPage draft={snippetDraft} onDraftUsed={() => setSnippetDraft(null)} />;
       default: return <Placeholder page={def} />;
     }

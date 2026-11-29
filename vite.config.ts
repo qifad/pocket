@@ -11,7 +11,7 @@ export default defineConfig(() => ({
   // Two windows, two entry pages.
   build: {
     rolldownOptions: {
-      input: { main: "index.html", launcher: "launcher.html", capture: "capture.html", pin: "pin.html" },
+      input: { main: "index.html", launcher: "launcher.html", capture: "capture.html", pin: "pin.html", widget: "widget.html" },
     },
   },
 

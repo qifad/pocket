@@ -71,6 +71,9 @@ pub fn update_settings(app: AppHandle, state: State<'_, AppState>, patch: Value)
     if next.search_roots != cur.search_roots || next.search_excludes != cur.search_excludes {
         crate::search::reconfigure(&app);
     }
+    if next.widget_on_top != cur.widget_on_top {
+        windows::apply_widget_on_top(&app, next.widget_on_top);
+    }
     let _ = app.emit("settings-changed", &next);
     Ok(next)
 }

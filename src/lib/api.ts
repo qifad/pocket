@@ -16,6 +16,13 @@ export interface Settings {
   ocrEngine: "windows" | "paddle";
   screenshotDir: string;
   updateCheck: boolean;
+  widgetOnTop: boolean;
+  widgetOpacity: number;
+  focusMinutes: number;
+  breakMinutes: number;
+  longBreakMinutes: number;
+  longBreakEvery: number;
+  focusAutoBreak: boolean;
   searchRoots: string[];
   searchExcludes: string[];
 }

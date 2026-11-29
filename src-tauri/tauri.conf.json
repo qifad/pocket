@@ -54,6 +54,22 @@
         "width": 800,
         "height": 600,
         "create": false
+      },
+      {
+        "label": "widget",
+        "title": "Pocket 便签",
+        "url": "widget.html",
+        "width": 320,
+        "height": 440,
+        "decorations": false,
+        "transparent": true,
+        "shadow": false,
+        "resizable": false,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "visible": false,
+        "focus": false,
+        "create": false
       }
     ],
     "security": {

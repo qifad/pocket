@@ -18,6 +18,7 @@ const SHORTCUT_DESC: Record<string, string> = {
   main: "显示或隐藏主窗口",
   ocr: "冻结屏幕，框选文字后识别并翻译",
   shot: "冻结屏幕，框选或单击窗口后复制、保存或钉图",
+  widget: "显示或隐藏桌面上的便签、待办和专注计时",
 };
 
 function Row({ title, desc, children }: { title: string; desc?: ReactNode; children: ReactNode }) {
@@ -220,6 +221,23 @@ export function SettingsPage({ settings, update }: { settings: Settings; update:
         </Row>
         <Row title="索引状态" desc={index ? (index.state === "scanning" ? `正在扫描，已发现 ${index.scanned.toLocaleString()} 项` : `${index.count.toLocaleString()} 项${index.builtAt ? ` · 更新于 ${new Date(index.builtAt).toLocaleString("zh-CN")}` : ""}`) : "…"}>
           <button className="btn" disabled={index?.state === "scanning"} onClick={() => api.indexRebuild()}><RotateCw />重建索引</button>
+        </Row>
+      </section>
+
+      <section className="set-card spot">
+        <h5>悬浮便签</h5>
+        <Row title="保持在最前" desc="悬浮窗显示在其他窗口上方；关闭后会被普通窗口挡住">
+          <Switch checked={settings.widgetOnTop} label="保持在最前" onChange={(v) => save({ widgetOnTop: v })} />
+        </Row>
+        <Row title="不透明度" desc="降低后能透出桌面背景">
+          <div className="engine-status">
+            <input type="range" className="range" min={40} max={100} step={5} defaultValue={settings.widgetOpacity}
+              onChange={(e) => save({ widgetOpacity: Number(e.target.value) })} />
+            <span className="muted" style={{ width: 40, textAlign: "right" }}>{settings.widgetOpacity}%</span>
+          </div>
+        </Row>
+        <Row title="专注计时" desc={`专注 ${settings.focusMinutes} 分钟，休息 ${settings.breakMinutes} 分钟，每 ${settings.longBreakEvery} 个专注长休息 ${settings.longBreakMinutes} 分钟。在「便签与待办」页右侧调整。`}>
+          <span />
         </Row>
       </section>
 

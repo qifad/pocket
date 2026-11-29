@@ -6,6 +6,7 @@
     "main",
     "launcher",
     "capture",
+    "widget",
     "pin-*"
   ],
   "permissions": [

@@ -63,6 +63,37 @@ const MIGRATIONS: &[&str] = &[
         created_at INTEGER NOT NULL
      );
      CREATE INDEX screenshots_created ON screenshots (created_at DESC);",
+    // v6 — notes, todos and focus sessions (M5)
+    "CREATE TABLE notes (
+        id INTEGER PRIMARY KEY,
+        title TEXT NOT NULL DEFAULT '',
+        body TEXT NOT NULL DEFAULT '',
+        color TEXT NOT NULL DEFAULT 'plain',
+        pinned INTEGER NOT NULL DEFAULT 0,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
+     );
+     CREATE TABLE todos (
+        id INTEGER PRIMARY KEY,
+        text TEXT NOT NULL,
+        done INTEGER NOT NULL DEFAULT 0,
+        sort REAL NOT NULL,
+        due_at INTEGER,
+        remind INTEGER NOT NULL DEFAULT 0,
+        reminded INTEGER NOT NULL DEFAULT 0,
+        created_at INTEGER NOT NULL,
+        done_at INTEGER
+     );
+     CREATE INDEX todos_order ON todos (done, sort);
+     CREATE TABLE focus_sessions (
+        id INTEGER PRIMARY KEY,
+        started_at INTEGER NOT NULL,
+        ended_at INTEGER NOT NULL,
+        minutes INTEGER NOT NULL
+     );
+     CREATE INDEX focus_ended ON focus_sessions (ended_at);
+     INSERT INTO notes (title, body, created_at, updated_at) VALUES
+        ('欢迎使用便签', '随手记点东西，停止输入后自动保存。' || char(10) || '悬浮窗用 Alt+Shift+N 呼出，可以折叠成胶囊。', 0, 0);",
 ];
 
 pub struct Db(Mutex<Connection>);

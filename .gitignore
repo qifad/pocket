@@ -25,3 +25,6 @@ dist-ssr
 
 # Updater signing keys never go in the repo
 *.key
+
+# Locally built installers
+/installers

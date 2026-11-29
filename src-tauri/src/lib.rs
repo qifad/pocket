@@ -2,6 +2,9 @@ mod clip_commands;
 mod clips;
 mod commands;
 mod db;
+mod desk;
+mod desk_commands;
+mod focus;
 mod ocr;
 mod search;
 mod settings;
@@ -34,6 +37,7 @@ pub fn run() {
         }))
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_autostart::init(
             tauri_plugin_autostart::MacosLauncher::LaunchAgent,
             Some(vec!["--minimized"]),
@@ -87,6 +91,8 @@ pub fn run() {
             search::init(app.handle());
             ocr::init(app.handle());
             updater::init(app.handle());
+            focus::init(app.handle());
+            windows::restore_widget(app.handle());
             Ok(())
         })
         .on_window_event(windows::on_window_event)
@@ -146,6 +152,24 @@ pub fn run() {
             ocr::commands::shot_dir,
             ocr::commands::shot_open_dir,
             ocr::commands::open_file,
+            desk_commands::notes_list,
+            desk_commands::note_create,
+            desk_commands::note_update,
+            desk_commands::note_delete,
+            desk_commands::note_restore,
+            desk_commands::todos_list,
+            desk_commands::todo_add,
+            desk_commands::todo_update,
+            desk_commands::todo_delete,
+            desk_commands::todo_restore,
+            desk_commands::todos_reorder,
+            desk_commands::todos_clear_done,
+            desk_commands::focus_get,
+            desk_commands::focus_control,
+            desk_commands::focus_stats,
+            desk_commands::widget_toggle,
+            desk_commands::widget_hide,
+            desk_commands::widget_resize,
             updater::commands::update_check,
             updater::commands::update_install,
             updater::commands::update_pending,

@@ -6,6 +6,9 @@ use crate::state::{now_ms, AppState};
 
 pub const MAIN: &str = "main";
 pub const LAUNCHER: &str = "launcher";
+pub const WIDGET: &str = "widget";
+const WIDGET_POS: &str = "widget-pos";
+const WIDGET_OPEN: &str = "widget-open";
 
 pub fn show_main<R: Runtime>(app: &AppHandle<R>, page: Option<String>) {
     if let Some(w) = app.get_webview_window(MAIN) {
@@ -29,6 +32,7 @@ pub fn run_action(app: &AppHandle, action: &str) {
         "main" => toggle_main(app),
         "ocr" => crate::ocr::start_capture(app, "ocr"),
         "shot" => crate::ocr::start_capture(app, "shot"),
+        "widget" => toggle_widget(app),
         _ => {}
     }
 }
@@ -84,6 +88,81 @@ pub fn hide_launcher<R: Runtime>(app: &AppHandle<R>) {
     }
 }
 
+/// Floating notes / todos / focus widget. Remembers where it was left and whether it was open.
+pub fn show_widget<R: Runtime>(app: &AppHandle<R>) {
+    let Some(w) = app.get_webview_window(WIDGET) else { return };
+    let state = app.state::<AppState>();
+    let saved: Option<(i32, i32)> = state.db.get_json(WIDGET_POS);
+    let size = w.outer_size().unwrap_or_default();
+    // Use the saved spot only if it is still on a connected monitor (screens change).
+    let on_screen = |x: i32, y: i32| {
+        w.available_monitors().unwrap_or_default().iter().any(|m| {
+            let (p, s) = (m.position(), m.size());
+            x + 40 >= p.x && x + 40 < p.x + s.width as i32 && y + 20 >= p.y && y + 20 < p.y + s.height as i32
+        })
+    };
+    let pos = saved.filter(|&(x, y)| on_screen(x, y)).or_else(|| {
+        // Default: top-right corner of the primary monitor's work area.
+        let m = w.primary_monitor().ok().flatten()?;
+        let wa = m.work_area();
+        let margin = (20.0 * m.scale_factor()) as i32;
+        Some((wa.position.x + wa.size.width as i32 - size.width as i32 - margin, wa.position.y + margin))
+    });
+    if let Some((x, y)) = pos {
+        let _ = w.set_position(PhysicalPosition::new(x, y));
+    }
+    let _ = w.set_always_on_top(state.settings().widget_on_top);
+    let _ = w.show();
+    let _ = state.db.set_json(WIDGET_OPEN, &true);
+    let _ = w.emit_to(WIDGET, "widget-shown", ());
+}
+
+pub fn hide_widget<R: Runtime>(app: &AppHandle<R>) {
+    if let Some(w) = app.get_webview_window(WIDGET) {
+        let _ = w.hide();
+    }
+    let _ = app.state::<AppState>().db.set_json(WIDGET_OPEN, &false);
+}
+
+pub fn toggle_widget<R: Runtime>(app: &AppHandle<R>) {
+    let visible = app.get_webview_window(WIDGET).is_some_and(|w| w.is_visible().unwrap_or(false));
+    if visible { hide_widget(app) } else { show_widget(app) }
+}
+
+/// Reopen the widget at startup if it was open when Pocket last quit.
+pub fn restore_widget<R: Runtime>(app: &AppHandle<R>) {
+    if app.state::<AppState>().db.get_json::<bool>(WIDGET_OPEN).unwrap_or(false) {
+        show_widget(app);
+    }
+}
+
+pub fn apply_widget_on_top<R: Runtime>(app: &AppHandle<R>, on: bool) {
+    if let Some(w) = app.get_webview_window(WIDGET) {
+        let _ = w.set_always_on_top(on);
+    }
+}
+
+/// Resize the widget to its content (logical px). A widget on the right half of its
+/// monitor keeps its right edge in place, so folding into the capsule hugs the corner.
+/// Returns whether the widget is anchored to the right, so the page can align to that edge.
+pub fn resize_widget<R: Runtime>(app: &AppHandle<R>, width: f64, height: f64) -> bool {
+    let Some(w) = app.get_webview_window(WIDGET) else { return false };
+    let scale = w.scale_factor().unwrap_or(1.0);
+    let (Ok(pos), Ok(old)) = (w.outer_position(), w.outer_size()) else { return false };
+    let new_w = (width * scale).round() as i32;
+    let new_h = (height * scale).round() as i32;
+    let right_side = w
+        .current_monitor()
+        .ok()
+        .flatten()
+        .is_some_and(|m| pos.x + old.width as i32 / 2 > m.position().x + m.size().width as i32 / 2);
+    let _ = w.set_size(tauri::PhysicalSize::new(new_w.max(1) as u32, new_h.max(1) as u32));
+    if right_side {
+        let _ = w.set_position(PhysicalPosition::new(pos.x + old.width as i32 - new_w, pos.y));
+    }
+    right_side
+}
+
 pub fn on_window_event<R: Runtime>(window: &Window<R>, event: &WindowEvent) {
     let app = window.app_handle();
     match (window.label(), event) {
@@ -93,6 +172,13 @@ pub fn on_window_event<R: Runtime>(window: &Window<R>, event: &WindowEvent) {
             if now_ms().saturating_sub(shown_at) > 250 {
                 let _ = window.hide();
             }
+        }
+        (WIDGET, WindowEvent::Moved(p)) => {
+            let _ = app.state::<AppState>().db.set_json(WIDGET_POS, &(p.x, p.y));
+        }
+        (WIDGET, WindowEvent::CloseRequested { api, .. }) => {
+            api.prevent_close();
+            hide_widget(app);
         }
         (MAIN, WindowEvent::CloseRequested { api, .. }) => {
             if app.state::<AppState>().settings().close_to_tray {
