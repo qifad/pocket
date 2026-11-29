@@ -21,7 +21,8 @@
         "minHeight": 560,
         "center": true,
         "decorations": false,
-        "visible": false
+        "visible": false,
+        "create": false
       },
       {
         "label": "launcher",
@@ -36,7 +37,8 @@
         "alwaysOnTop": true,
         "skipTaskbar": true,
         "visible": false,
-        "focus": false
+        "focus": false,
+        "create": false
       },
       {
         "label": "capture",
@@ -50,7 +52,8 @@
         "visible": false,
         "focus": false,
         "width": 800,
-        "height": 600
+        "height": 600,
+        "create": false
       }
     ],
     "security": {

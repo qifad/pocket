@@ -67,6 +67,11 @@ pub fn run() {
                 main_shown_once: AtomicBool::new(false),
                 launcher_shown_at: AtomicU64::new(0),
             });
+            // Windows are declared with "create": false and built only now, once AppState is
+            // managed: a fast (release) webview would otherwise call commands before it exists.
+            for w in app.config().app.windows.clone() {
+                tauri::WebviewWindowBuilder::from_config(app.handle(), &w)?.build()?;
+            }
             tray::create(app.handle())?;
 
             // Clipboard history: apply retention, drop orphaned images, then start listening.
