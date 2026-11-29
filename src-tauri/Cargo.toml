@@ -38,8 +38,10 @@ windows = { version = "0.62.2", features = [
 # PaddleOCR (optional engine; models are downloaded from Settings). paddle-ocr-rs is written
 # against ort 2.0.0-rc.10 exactly — newer rc versions changed the API. ONNX Runtime 1.22 is
 # downloaded once at build time by ort's build script and linked statically.
-paddle-ocr-rs = "0.6.1"
-ort = "=2.0.0-rc.10"
+paddle-ocr-rs = { version = "0.6.1", default-features = false, features = ["download-binaries"] }
+# No "copy-dylibs": with static linking there is nothing to copy, and its build step panics on
+# a fresh target dir (CI) when target/<profile>/examples does not exist yet.
+ort = { version = "=2.0.0-rc.10", default-features = false, features = ["std", "ndarray", "tracing", "download-binaries"] }
 sha2 = "0.10"
 # system-proxy: honour the Windows proxy setting (e.g. Clash) even when launched without env vars.
 reqwest = { version = "0.13", default-features = false, features = ["json", "rustls", "form", "query", "system-proxy"] }
