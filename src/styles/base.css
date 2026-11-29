@@ -1,0 +1,130 @@
+/* Shared primitives for every Pocket window. Ported 1:1 from design/mockups.html. */
+@property --sweep { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body, #root { height: 100%; }
+body {
+  font: var(--fs)/1.5 var(--font-sans);
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  cursor: default;
+  overflow: hidden;
+}
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+input, textarea { font: inherit; color: inherit; user-select: text; }
+svg.lucide { width: 16px; height: 16px; stroke-width: 1.75; flex: none; }
+::selection { background: var(--accent-soft); }
+:focus-visible { outline: none; }
+
+.muted { color: var(--text-3); }
+.mono { font-family: var(--font-mono); }
+
+/* ---------- glass ---------- */
+.glass {
+  background: var(--glass-strong);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--shadow-lg), var(--inner-light), 0 0 0 .5px var(--glass-edge);
+}
+
+/* ---------- kbd ---------- */
+.kbd { font: 500 var(--fs-xs)/1 var(--font-sans); color: var(--text-3); background: var(--surface-hover); border-radius: 5px; padding: 3px 5px; min-width: 18px; height: 18px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 2px; box-shadow: inset 0 -1px 0 var(--border); }
+.kbd svg.lucide { width: 11px; height: 11px; }
+
+/* ---------- buttons ---------- */
+.btn { position: relative; display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 13px; border-radius: var(--radius-sm);
+  background: var(--surface); color: var(--text); box-shadow: 0 0 0 1px var(--border), var(--shadow-sm); white-space: nowrap; overflow: hidden;
+  transition: transform var(--dur-bouncy) var(--spring-bouncy), background var(--dur-fast), box-shadow .25s, color var(--dur-fast); }
+.btn:hover { background: var(--surface-2); }
+.btn:active { transform: scale(.94); transition-duration: 90ms; }
+.btn:focus-visible { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent); }
+.btn:disabled { opacity: .5; pointer-events: none; }
+.btn.primary { background: var(--accent); color: var(--on-accent); box-shadow: inset 0 1px 0 rgb(255 255 255 / .22), 0 1px 2px rgb(0 0 0 / .12); }
+.btn.primary:hover { background: var(--accent-hover); box-shadow: inset 0 1px 0 rgb(255 255 255 / .22), var(--glow); }
+.btn.primary::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 30%, rgb(255 255 255 / .38) 50%, transparent 70%); transform: translateX(-130%); pointer-events: none; }
+.btn.primary:hover::after { transform: translateX(130%); transition: transform .8s var(--ease-out); }
+.btn.ghost { background: none; box-shadow: none; color: var(--text-2); }
+.btn.ghost:hover { background: var(--surface-hover); color: var(--text); }
+.btn.danger:hover { background: var(--danger-soft); color: var(--danger); }
+.btn.icon { width: 32px; padding: 0; justify-content: center; }
+.btn.armed { background: var(--danger); color: #fff; box-shadow: 0 0 0 4px var(--danger-soft); }
+.btn .lab { display: inline-block; white-space: nowrap; overflow: hidden; }
+.swap { position: relative; width: 16px; height: 16px; display: inline-block; flex: none; }
+.swap svg.lucide { position: absolute; inset: 0; transition: transform var(--dur-bouncy) var(--spring-bouncy), opacity .18s; }
+.swap .b { opacity: 0; transform: scale(.3) rotate(-70deg); }
+.done > .swap .a { opacity: 0; transform: scale(.3) rotate(70deg); }
+.done > .swap .b { opacity: 1; transform: none; }
+.btn:not(.primary).done > .swap .b { color: var(--success); }
+
+/* ---------- rolling digits ---------- */
+.roll { display: inline-flex; font-variant-numeric: tabular-nums; }
+.roll .d { position: relative; display: inline-block; overflow: hidden; height: 1.3em; line-height: 1.3em; }
+.roll .d span { display: inline-block; }
+.roll .d .old { position: absolute; left: 0; top: 0; }
+
+/* ---------- inputs ---------- */
+.field { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 10px; border-radius: var(--radius-sm); background: var(--surface-hover); color: var(--text-3);
+  transition: box-shadow .25s, background .25s; }
+.field input, .field textarea { flex: 1; min-width: 0; border: 0; outline: none; background: none; color: var(--text); }
+.field input::placeholder, .field textarea::placeholder { color: var(--text-3); }
+.field:focus-within { background: var(--surface); box-shadow: 0 0 0 1px var(--accent), 0 0 0 4px var(--accent-soft); }
+.field:focus-within > svg.lucide { color: var(--accent); }
+
+/* ---------- thin scrollbars ---------- */
+.scroll { overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
+
+/* ---------- segmented ---------- */
+.seg { position: relative; display: inline-flex; padding: 3px; gap: 2px; background: var(--surface-hover); border-radius: 11px; }
+.seg .thumb { position: absolute; top: 3px; left: 0; border-radius: 8px; background: var(--surface); box-shadow: 0 0 0 .5px var(--border-strong), var(--shadow-sm);
+  transition: transform var(--dur-snappy) var(--spring-snappy), width var(--dur-snappy) var(--spring-snappy), height var(--dur-snappy) var(--spring-snappy); }
+.seg button { position: relative; z-index: 1; padding: 4px 11px; border-radius: 8px; color: var(--text-2); display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; transition: color .2s; }
+.seg button:hover, .seg button.on { color: var(--text); }
+.seg button:active { transform: scale(.96); }
+
+/* ---------- switch ---------- */
+.switch { display: inline-flex; align-items: center; gap: 8px; color: var(--text-2); font-size: var(--fs-sm); }
+.switch .track { width: 34px; height: 20px; border-radius: 999px; background: var(--border-strong); position: relative; transition: background .25s; flex: none; }
+.switch .track::after { content: ""; position: absolute; left: 2px; top: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / .25);
+  transition: transform var(--dur-bouncy) var(--spring-bouncy), width .2s var(--ease-out); }
+.switch:active .track::after { width: 20px; }
+.switch.on .track { background: var(--accent); }
+.switch.on .track::after { transform: translateX(14px); }
+.switch.on:active .track::after { transform: translateX(10px); }
+.switch:focus-visible .track { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent); }
+
+/* ---------- toast ---------- */
+.toast-host { position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%); display: grid; gap: 8px; justify-items: center; z-index: 50; pointer-events: none; }
+.toast { pointer-events: auto; display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 0 6px 0 12px; border-radius: 999px; white-space: nowrap;
+  background: color-mix(in srgb, var(--text) 92%, transparent); color: var(--bg); font-size: var(--fs-sm); box-shadow: var(--shadow-lg); }
+.toast .t-ic { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: #fff; flex: none; }
+.toast.error .t-ic { background: var(--danger); }
+.toast .t-ic svg.lucide { width: 12px; height: 12px; stroke-width: 2.5; }
+.toast .t-msg { padding-right: 8px; }
+.toast .t-undo { color: var(--accent-text); font-weight: 600; padding: 4px 10px; border-radius: 999px; filter: brightness(1.25); }
+
+/* ---------- spotlight cards ---------- */
+.spot { position: relative; isolation: isolate; }
+.spot::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none; z-index: 2;
+  background: radial-gradient(240px circle at var(--px, -999px) var(--py, -999px), color-mix(in srgb, var(--accent) 70%, transparent), transparent 70%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; opacity: 0; transition: opacity .35s; }
+.spot::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: -1;
+  background: radial-gradient(320px circle at var(--px, -999px) var(--py, -999px), color-mix(in srgb, var(--accent) 6%, transparent), transparent 65%); opacity: 0; transition: opacity .35s; }
+.spot:hover::before, .spot:hover::after { opacity: 1; }
+
+/* ---------- icon chip ---------- */
+.ic { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; flex: none; background: var(--surface-hover); color: var(--text-2);
+  transition: background .25s, color .25s, box-shadow .25s, transform var(--dur-bouncy) var(--spring-bouncy); }
+
+/* ---------- logo ---------- */
+.logo { position: relative; overflow: hidden; display: grid; place-items: center; color: #fff; background: var(--accent-grad); box-shadow: inset 0 1px 0 rgb(255 255 255 / .35); flex: none; }
+.logo.sm { width: 20px; height: 20px; border-radius: 6px; }
+.logo.sm svg.lucide { width: 12px; height: 12px; stroke-width: 2.2; }
+.logo.md { width: 26px; height: 26px; border-radius: 8px; }
+.logo.md svg.lucide { width: 15px; height: 15px; stroke-width: 2.2; }
+
+@keyframes floaty { 50% { transform: translateY(-4px) rotate(-4deg); } }
+@keyframes pulseKey { 50% { box-shadow: inset 0 -1px 0 var(--border), 0 0 0 4px var(--accent-soft); color: var(--accent-text); } }
+
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+.btn svg.spin { animation: spin .9s linear infinite; }

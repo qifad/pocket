@@ -1,0 +1,1 @@
+error[E0716]: temporary value dropped while borrowed  --> src/ocr/mod.rs:163:21 consider using a let binding

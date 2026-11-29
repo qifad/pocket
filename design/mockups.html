@@ -1,0 +1,1475 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pocket 流光视觉稿</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../src/styles/tokens.css">
+<style>
+  @property --sweep { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+  input, textarea { font: inherit; color: inherit; }
+  body {
+    background: var(--bg); color: var(--text);
+    font: var(--fs)/1.5 var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    padding: 56px 16px 140px; min-height: 100vh; overflow-x: hidden;
+  }
+  svg.lucide { width: 16px; height: 16px; stroke-width: 1.75; flex: none; }
+  i[data-lucide] { display: inline-block; width: 16px; height: 16px; flex: none; }
+  ::selection { background: var(--accent-soft); }
+
+  /* ================= Backdrop: drifting aurora + grain ================= */
+  .aurora { position: fixed; inset: -15%; z-index: 0; pointer-events: none; filter: blur(80px); opacity: .42; }
+  :root[data-theme="dark"] .aurora { opacity: .26; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .aurora { opacity: .26; } }
+  .aurora span { position: absolute; width: 46vw; height: 46vw; border-radius: 50%; animation: drift 28s ease-in-out infinite alternate; }
+  .aurora .a1 { background: #8f8cff; left: 4%; top: 2%; }
+  .aurora .a2 { background: #ef8fd8; right: 2%; top: 26%; animation-duration: 34s; animation-delay: -8s; }
+  .aurora .a3 { background: #7cc8ff; left: 28%; bottom: 0; animation-duration: 40s; animation-delay: -16s; }
+  @keyframes drift {
+    0% { transform: translate(0, 0) scale(1); }
+    50% { transform: translate(7vw, 5vh) scale(1.12); }
+    100% { transform: translate(-5vw, 9vh) scale(.94); }
+  }
+  .grain { position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: .05; mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+  .page { position: relative; z-index: 1; max-width: 1160px; margin: 0 auto; }
+
+  /* ================= Primitives ================= */
+  .glass {
+    background: var(--glass);
+    -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--shadow-lg), var(--inner-light), 0 0 0 .5px var(--glass-edge);
+  }
+  .kbd { font: 500 var(--fs-xs)/1 var(--font-sans); color: var(--text-3); background: var(--surface-hover); border-radius: 5px; padding: 3px 5px; min-width: 18px; height: 18px; display: inline-flex; align-items: center; justify-content: center; gap: 2px; box-shadow: inset 0 -1px 0 var(--border); }
+  .kbd svg.lucide { width: 11px; height: 11px; }
+  .muted { color: var(--text-3); }
+
+  .btn { position: relative; display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 13px; border-radius: var(--radius-sm);
+    background: var(--surface); color: var(--text); box-shadow: 0 0 0 1px var(--border), var(--shadow-sm); white-space: nowrap; overflow: hidden;
+    transition: transform var(--dur-bouncy) var(--spring-bouncy), background var(--dur-fast), box-shadow .25s, color var(--dur-fast); }
+  .btn:hover { background: var(--surface-2); }
+  .btn:active { transform: scale(.94); transition-duration: 90ms; }
+  .btn:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent); }
+  .btn.primary { background: var(--accent); color: var(--on-accent); box-shadow: inset 0 1px 0 rgb(255 255 255 / .22), 0 1px 2px rgb(0 0 0 / .12); }
+  .btn.primary:hover { background: var(--accent-hover); box-shadow: inset 0 1px 0 rgb(255 255 255 / .22), var(--glow); }
+  .btn.primary::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 30%, rgb(255 255 255 / .38) 50%, transparent 70%); transform: translateX(-130%); pointer-events: none; }
+  .btn.primary:hover::after { transform: translateX(130%); transition: transform .8s var(--ease-out); }
+  .btn.ghost { background: none; box-shadow: none; color: var(--text-2); }
+  .btn.ghost:hover { background: var(--surface-hover); color: var(--text); }
+  .btn.icon { width: 32px; padding: 0; justify-content: center; }
+  .btn .lab { display: inline-block; white-space: nowrap; overflow: hidden; }
+  .swap { position: relative; width: 16px; height: 16px; display: inline-block; flex: none; }
+  .swap svg.lucide { position: absolute; inset: 0; transition: transform var(--dur-bouncy) var(--spring-bouncy), opacity .18s; }
+  .swap .b { opacity: 0; transform: scale(.3) rotate(-70deg); }
+  .done .swap .a { opacity: 0; transform: scale(.3) rotate(70deg); }
+  .done .swap .b { opacity: 1; transform: none; }
+  .btn:not(.primary).done .swap .b { color: var(--success); }
+
+  .seg { position: relative; display: inline-flex; padding: 3px; gap: 2px; background: var(--surface-hover); border-radius: 11px; }
+  .seg .thumb { position: absolute; top: 3px; bottom: 3px; left: 0; border-radius: 8px; background: var(--surface); box-shadow: 0 0 0 .5px var(--border-strong), var(--shadow-sm);
+    transition: transform var(--dur-snappy) var(--spring-snappy), width var(--dur-snappy) var(--spring-snappy); }
+  .seg button { position: relative; z-index: 1; padding: 4px 11px; border-radius: 8px; color: var(--text-2); display: inline-flex; align-items: center; gap: 6px; transition: color .2s; white-space: nowrap; }
+  .seg button:hover { color: var(--text); }
+  .seg button.on { color: var(--text); }
+  .seg button:active { transform: scale(.96); }
+
+  .cbx { width: 18px; height: 18px; border-radius: 6px; flex: none; display: grid; place-items: center; box-shadow: inset 0 0 0 1.5px var(--border-strong);
+    transition: background .22s, box-shadow .22s, transform var(--dur-bouncy) var(--spring-bouncy); }
+  .cbx.round { border-radius: 50%; }
+  .cbx svg { width: 12px; height: 12px; fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 16; stroke-dashoffset: 16; transition: stroke-dashoffset .3s var(--ease-out) .06s; }
+  .cbx.on { background: var(--accent); box-shadow: inset 0 0 0 1.5px var(--accent), 0 2px 8px -2px color-mix(in srgb, var(--accent) 60%, transparent); }
+  .cbx.on svg { stroke-dashoffset: 0; }
+  .cbx:active { transform: scale(.82); transition-duration: 90ms; }
+
+  .toast-host { position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%); display: grid; gap: 8px; justify-items: center; z-index: 30; pointer-events: none; }
+  .toast { pointer-events: auto; display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 6px 0 12px; border-radius: 999px; white-space: nowrap;
+    background: color-mix(in srgb, var(--text) 92%, transparent); color: var(--bg); font-size: var(--fs-sm); box-shadow: var(--shadow-lg); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+  .toast .t-ic { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: #fff; }
+  .toast .t-ic svg.lucide { width: 12px; height: 12px; stroke-width: 2.5; }
+  .toast span:last-child { padding-right: 8px; }
+  .toast .t-undo { color: var(--accent-text); font-weight: 600; padding: 4px 10px; border-radius: 999px; filter: brightness(1.25); }
+  .toast .t-undo:hover { background: rgb(127 127 127 / .2); }
+
+  .spot { position: relative; isolation: isolate; }
+  .spot::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none; z-index: 2;
+    background: radial-gradient(240px circle at var(--px, -999px) var(--py, -999px), color-mix(in srgb, var(--accent) 75%, transparent), transparent 70%);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; opacity: 0; transition: opacity .35s; }
+  .spot::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: -1;
+    background: radial-gradient(320px circle at var(--px, -999px) var(--py, -999px), color-mix(in srgb, var(--accent) 8%, transparent), transparent 65%); opacity: 0; transition: opacity .35s; }
+  .spot:hover::before, .spot:hover::after { opacity: 1; }
+
+  .sk { height: 10px; border-radius: 5px; margin: 6px 0; background: linear-gradient(90deg, var(--surface-hover) 20%, var(--border-strong) 50%, var(--surface-hover) 80%); background-size: 220% 100%; animation: shimmer 1.15s linear infinite; }
+  @keyframes shimmer { from { background-position: 120% 0; } to { background-position: -120% 0; } }
+
+  /* ================= Page chrome ================= */
+  .hdr { display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; margin-bottom: 72px; }
+  .brand-lg { display: flex; align-items: center; gap: 16px; }
+  .logo { position: relative; overflow: hidden; width: 44px; height: 44px; border-radius: 13px; background: var(--accent-grad); display: grid; place-items: center; color: #fff;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / .35), var(--glow); }
+  .logo svg.lucide { width: 22px; height: 22px; stroke-width: 2.2; }
+  .logo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 35%, rgb(255 255 255 / .5) 50%, transparent 65%); animation: logoSheen 6s var(--ease-out) infinite 1.5s; transform: translateX(-120%); }
+  @keyframes logoSheen { 0%, 70% { transform: translateX(-120%); } 85%, 100% { transform: translateX(120%); } }
+  .logo.sm { width: 20px; height: 20px; border-radius: 6px; box-shadow: inset 0 1px 0 rgb(255 255 255 / .35); }
+  .logo.sm svg.lucide { width: 12px; height: 12px; }
+  .logo.md { width: 26px; height: 26px; border-radius: 8px; box-shadow: inset 0 1px 0 rgb(255 255 255 / .35); }
+  .logo.md svg.lucide { width: 15px; height: 15px; }
+  h1 { font-size: 28px; font-weight: 600; letter-spacing: -.025em; line-height: 1.2; }
+  h1 .grad { background: var(--accent-grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .hdr p { color: var(--text-2); margin-top: 2px; }
+  .hdr-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .hdr-actions .seg { background: var(--glass); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: 0 0 0 1px var(--border); }
+
+  .sec { margin-bottom: 112px; }
+  .sec-h { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-bottom: 24px; }
+  .sec-h .num { font: 600 var(--fs-sm) var(--font-mono); color: var(--accent-text); background: var(--accent-soft); border-radius: 7px; padding: 2px 8px; }
+  .sec-h h2 { font-size: var(--fs-xl); font-weight: 600; letter-spacing: -.015em; }
+  .sec-h p { flex-basis: 100%; color: var(--text-2); }
+  .try { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+  .try span { font-size: var(--fs-sm); color: var(--text-2); background: var(--glass); box-shadow: 0 0 0 1px var(--border); border-radius: 999px; padding: 3px 10px; display: inline-flex; gap: 6px; align-items: center; }
+  .try span svg.lucide { width: 12px; height: 12px; color: var(--accent-text); }
+  .stage { position: relative; overflow-x: auto; overflow-y: visible; padding: 16px 8px 40px; margin: -16px -8px 0; }
+  .flexrow { display: flex; gap: 36px; align-items: flex-start; min-width: max-content; }
+
+  .reveal { opacity: 0; transform: translateY(18px); filter: blur(6px); }
+  #pcount { display: inline-block; }
+  /* filter must end as "none": any filter value would cut descendants' backdrop-filter off from the aurora */
+  .reveal.in { opacity: 1; transform: none; filter: none;
+    transition: opacity .6s var(--ease-out) calc(var(--i, 0) * 70ms), transform var(--dur-smooth) var(--spring-smooth) calc(var(--i, 0) * 70ms), filter .6s var(--ease-out) calc(var(--i, 0) * 70ms); }
+
+  /* ================= 1. Launcher ================= */
+  .l-wrap { position: relative; }
+  .launcher { position: relative; width: 680px; border-radius: var(--radius-lg); isolation: isolate; }
+  .launcher.closed { visibility: hidden; }
+  .launcher::before { content: ""; position: absolute; inset: -1px; border-radius: inherit; padding: 1.5px; pointer-events: none; z-index: 5;
+    background: conic-gradient(from var(--sweep), transparent 0deg, transparent 230deg, #7d7bff 290deg, #c86ef0 320deg, #ff8fcf 340deg, transparent 360deg);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; opacity: 0; }
+  .launcher.sweeping::before { animation: sweep 1.3s cubic-bezier(.35, .1, .15, 1) forwards; }
+  @keyframes sweep { 0% { --sweep: -40deg; opacity: 0; } 12% { opacity: 1; } 78% { opacity: 1; } 100% { --sweep: 330deg; opacity: 0; } }
+  .l-input { display: flex; align-items: center; gap: 12px; height: 62px; padding: 0 16px 0 20px; border-bottom: 1px solid var(--border); }
+  .l-input .s-ic svg.lucide { width: 20px; height: 20px; color: var(--text-3); transition: color .25s, transform var(--dur-bouncy) var(--spring-bouncy); }
+  .l-input:focus-within .s-ic svg.lucide { color: var(--accent); transform: scale(1.08) rotate(-8deg); }
+  .l-input input { flex: 1; min-width: 0; border: 0; outline: none; background: none; font-size: var(--fs-lg); caret-color: var(--accent); }
+  .l-input input::placeholder { color: var(--text-3); }
+  .mode-pill { display: inline-block; overflow: hidden; white-space: nowrap; font-size: var(--fs-sm); font-weight: 500; color: var(--accent-text); background: var(--accent-soft); padding: 3px 10px; border-radius: 999px; }
+  .l-body { position: relative; padding: 8px; overflow: hidden; }
+  .hl { position: absolute; left: 0; top: 0; height: 44px; width: 0; border-radius: var(--radius-sm); pointer-events: none; z-index: 0; opacity: 0; overflow: hidden;
+    background: var(--accent-soft); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent);
+    transition: transform var(--dur-snappy) var(--spring-snappy), height var(--dur-snappy) var(--spring-snappy), width var(--dur-snappy) var(--spring-snappy), opacity .2s; }
+  .hl::after { content: ""; position: absolute; inset: 0; background: radial-gradient(160px circle at var(--mx, 50%) 50%, rgb(255 255 255 / .45), transparent 70%); opacity: .6; }
+  :root[data-theme="dark"] .hl::after { background: radial-gradient(160px circle at var(--mx, 50%) 50%, rgb(255 255 255 / .08), transparent 70%); }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .hl::after { background: radial-gradient(160px circle at var(--mx, 50%) 50%, rgb(255 255 255 / .08), transparent 70%); } }
+  .gt { position: relative; z-index: 1; display: flex; justify-content: space-between; font-size: var(--fs-xs); font-weight: 600; color: var(--text-3); padding: 10px 10px 4px; letter-spacing: .02em; }
+  .row { position: relative; z-index: 1; display: flex; align-items: center; gap: 12px; height: 44px; padding: 0 10px; border-radius: var(--radius-sm); cursor: default; }
+  .ic { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; flex: none; background: var(--surface-hover); color: var(--text-2);
+    transition: background .25s, color .25s, box-shadow .25s, transform var(--dur-bouncy) var(--spring-bouncy); }
+  .row.active .ic, .clip.active .ic { background: var(--surface); color: var(--accent-text); box-shadow: var(--shadow-sm); transform: scale(1.08); }
+  .row .nm { white-space: nowrap; }
+  .row .nm b, .row .pt b { font-weight: 600; color: var(--accent-text); }
+  .row .pt { flex: 1; min-width: 0; color: var(--text-3); font-size: var(--fs-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .mt { color: var(--text-3); font-size: var(--fs-sm); white-space: nowrap; display: inline-flex; gap: 3px; }
+  .row .enter { opacity: 0; transform: translateX(-8px) scale(.8); transition: opacity .18s, transform var(--dur-bouncy) var(--spring-bouncy); }
+  .row.active .enter { opacity: 1; transform: none; }
+  .l-empty { position: relative; z-index: 1; display: grid; justify-items: center; gap: 4px; padding: 28px 0 24px; color: var(--text-2); }
+  .l-empty svg.lucide { width: 28px; height: 28px; color: var(--text-3); margin-bottom: 6px; animation: floaty 3.2s ease-in-out infinite; }
+  .l-empty span { color: var(--text-3); font-size: var(--fs-sm); }
+  @keyframes floaty { 50% { transform: translateY(-4px) rotate(-4deg); } }
+  .tr { position: relative; z-index: 1; display: grid; gap: 2px; padding: 4px; }
+  .tr > div { padding: 12px 14px; border-radius: var(--radius); }
+  .tr .tr-dst { background: var(--surface-hover); }
+  .tr .lbl { display: block; font-size: var(--fs-xs); color: var(--text-3); margin-bottom: 4px; }
+  .tr .tr-out { font-size: var(--fs-md); min-height: 24px; }
+  .l-foot { display: flex; align-items: center; justify-content: space-between; height: 42px; padding: 0 12px 0 16px; border-top: 1px solid var(--border); font-size: var(--fs-sm); color: var(--text-2); }
+  .l-foot .brand { display: flex; align-items: center; gap: 8px; font-weight: 500; }
+  .hints { display: flex; gap: 16px; align-items: center; }
+  .hints > span { display: inline-flex; align-items: center; gap: 5px; }
+  .l-reopen { position: absolute; left: 340px; top: 120px; transform: translateX(-50%); display: none; align-items: center; gap: 10px; padding: 10px 16px; border-radius: 999px; color: var(--text-2); cursor: pointer; z-index: 3; }
+  .l-reopen.show { display: inline-flex; }
+  .l-reopen .kbd { animation: pulseKey 1.6s ease-in-out infinite; }
+  @keyframes pulseKey { 50% { box-shadow: inset 0 -1px 0 var(--border), 0 0 0 4px var(--accent-soft); color: var(--accent-text); } }
+  .prefixes { width: 268px; display: grid; gap: 8px; }
+  .note-title { font-size: var(--fs-sm); color: var(--text-3); margin-bottom: 4px; }
+  .prefix { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: var(--radius); background: var(--glass); box-shadow: 0 0 0 1px var(--border); text-align: left;
+    transition: transform var(--dur-bouncy) var(--spring-bouncy), box-shadow .25s; }
+  .prefix:hover { transform: translateX(4px); box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent), var(--shadow); }
+  .prefix:active { transform: translateX(4px) scale(.97); }
+  .prefix code { font: 600 var(--fs) var(--font-mono); color: var(--accent-text); background: var(--accent-soft); border-radius: 6px; min-width: 30px; text-align: center; padding: 1px 6px; }
+  .prefix .grow { flex: 1; }
+  .prefix .arrow { color: var(--text-3); opacity: 0; transform: translateX(-6px); transition: opacity .2s, transform var(--dur-snappy) var(--spring-snappy); }
+  .prefix:hover .arrow { opacity: 1; transform: none; }
+
+  /* ================= 2. Main window ================= */
+  .main { position: relative; width: 1060px; height: 660px; display: grid; grid-template-columns: 220px 1fr; border-radius: var(--radius-lg); overflow: hidden;
+    background: var(--surface); box-shadow: var(--shadow-lg), 0 0 0 1px var(--border); }
+  .side { background: var(--surface-2); border-right: 1px solid var(--border); padding: 14px 10px; display: flex; flex-direction: column; }
+  .side .brand { display: flex; align-items: center; gap: 10px; padding: 4px 8px 18px; font-weight: 600; font-size: var(--fs-md); }
+  .nav { position: relative; display: flex; flex-direction: column; gap: 2px; flex: 1; }
+  .nav .ind { position: absolute; left: 0; right: 0; top: 0; height: 34px; border-radius: var(--radius-sm); background: var(--surface); box-shadow: 0 0 0 .5px var(--border-strong), var(--shadow-sm);
+    transition: transform var(--dur-snappy) var(--spring-snappy); }
+  .nav .ind::before { content: ""; position: absolute; left: -10px; top: 9px; bottom: 9px; width: 3px; border-radius: 0 3px 3px 0; background: var(--accent-grad); }
+  .nav a { position: relative; z-index: 1; height: 34px; display: flex; align-items: center; gap: 10px; padding: 0 10px; border-radius: var(--radius-sm); color: var(--text-2); cursor: pointer; user-select: none; transition: color .2s; }
+  .nav a:hover { color: var(--text); }
+  .nav a:hover:not(.on)::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--surface-hover); z-index: -1; }
+  .nav a.on { color: var(--text); font-weight: 500; }
+  .nav a svg.lucide { transition: color .25s; }
+  .nav a.on svg.lucide { color: var(--accent); }
+  .nav a .count { margin-left: auto; font-size: var(--fs-xs); color: var(--text-3); font-variant-numeric: tabular-nums; }
+  .nav .spacer { flex: 1; }
+  .content { display: grid; grid-template-rows: 54px 1fr; min-width: 0; min-height: 0; }
+  .titlebar { display: flex; align-items: center; gap: 12px; padding: 0 8px 0 22px; border-bottom: 1px solid var(--border); }
+  .titlebar h3 { font-size: var(--fs-lg); font-weight: 600; letter-spacing: -.01em; display: inline-block; white-space: nowrap; }
+  .titlebar .grow { flex: 1; }
+  .search { display: flex; align-items: center; gap: 8px; width: 220px; height: 32px; padding: 0 10px; border-radius: var(--radius-sm); background: var(--surface-hover); color: var(--text-3);
+    transition: width var(--dur-smooth) var(--spring-smooth), box-shadow .25s, background .25s; }
+  .search input { flex: 1; min-width: 0; border: 0; outline: none; background: none; color: var(--text); }
+  .search input::placeholder { color: var(--text-3); }
+  .search:focus-within { width: 300px; background: var(--surface); box-shadow: 0 0 0 1px var(--accent), 0 0 0 4px var(--accent-soft); }
+  .search:focus-within .kbd { opacity: 0; transform: scale(.7); }
+  .search .kbd { transition: opacity .2s, transform var(--dur-snappy) var(--spring-snappy); }
+  .win-ctl { display: flex; margin-left: 6px; }
+  .win-ctl span { width: 38px; height: 32px; display: grid; place-items: center; color: var(--text-3); border-radius: 7px; transition: background .15s, color .15s; }
+  .win-ctl span:hover { background: var(--surface-hover); color: var(--text); }
+  .win-ctl span:last-child:hover { background: var(--danger); color: #fff; }
+  .host { position: relative; overflow: hidden; min-height: 0; }
+  .pg { height: 100%; }
+
+  .clip-page { display: grid; grid-template-columns: 410px 1fr; height: 100%; }
+  .list { border-right: 1px solid var(--border); display: flex; flex-direction: column; min-height: 0; outline: none; }
+  .list-tools { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px 10px; }
+  .clips { position: relative; padding: 0 8px 8px; overflow: hidden; flex: 1; }
+  .clip { position: relative; z-index: 1; display: grid; grid-template-columns: 28px 1fr auto; gap: 12px; align-items: center; padding: 9px 10px; border-radius: var(--radius-sm); cursor: pointer; }
+  .clip:hover:not(.active) { background: var(--surface-hover); }
+  .clip .cb { min-width: 0; }
+  .clip .tx { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .clip .tx.mono { font: var(--fs-sm) var(--font-mono); }
+  .clip .sub { font-size: var(--fs-xs); color: var(--text-3); display: flex; gap: 5px; align-items: center; margin-top: 1px; }
+  .clip .sub svg.lucide { width: 11px; height: 11px; color: var(--accent-text); }
+  .clip .k { opacity: 0; transform: scale(.8); transition: opacity .18s, transform var(--dur-bouncy) var(--spring-bouncy); }
+  .clip.active .k { opacity: 1; transform: none; }
+  .ithumb { width: 100%; height: 42px; border-radius: 7px; background: linear-gradient(135deg, #2e3358, #1b1d2e); position: relative; overflow: hidden; }
+  .ithumb::after { content: ""; position: absolute; left: 10px; top: 11px; width: 58%; height: 6px; border-radius: 3px; background: rgb(255 255 255 / .38); box-shadow: 0 12px 0 -1px rgb(255 255 255 / .2); }
+  .clip-empty { position: relative; z-index: 1; display: grid; justify-items: center; gap: 6px; padding: 64px 0; color: var(--text-3); }
+  .clip-empty svg.lucide { width: 28px; height: 28px; animation: floaty 3.2s ease-in-out infinite; }
+  .preview { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  .pv-body { flex: 1; padding: 22px 26px; overflow: hidden; }
+  .code { border-radius: var(--radius); background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--border); overflow: hidden; }
+  .code-h { display: flex; justify-content: space-between; padding: 8px 14px; font-size: var(--fs-xs); color: var(--text-3); border-bottom: 1px solid var(--border); }
+  .code pre { font: var(--fs)/1.7 var(--font-mono); padding: 14px; white-space: pre-wrap; word-break: break-all; }
+  .code .s { color: var(--accent-text); }
+  .code .k2 { color: #d0679d; }
+  .pv-text { font-size: var(--fs-md); line-height: 1.8; padding: 16px 18px; border-radius: var(--radius); background: var(--surface-2); }
+  .shot { aspect-ratio: 16 / 9; border-radius: var(--radius); background: radial-gradient(400px 200px at 20% 0%, #3a4a8a, transparent 60%), radial-gradient(300px 220px at 90% 100%, #5a2f70, transparent 60%), #141729; position: relative; overflow: hidden; box-shadow: inset 0 0 0 1px var(--border); }
+  .shot i.bar { position: absolute; left: 7%; height: 9px; border-radius: 5px; background: rgb(255 255 255 / .35); }
+  .linkcard { display: flex; gap: 14px; align-items: center; padding: 14px; border-radius: var(--radius); box-shadow: inset 0 0 0 1px var(--border); }
+  .linkcard .fav { width: 40px; height: 40px; border-radius: 10px; background: linear-gradient(135deg, #3fb27f, #227a57); display: grid; place-items: center; color: #fff; font-weight: 600; }
+  .linkcard .u { color: var(--text-3); font-size: var(--fs-sm); }
+  .files { display: grid; gap: 6px; }
+  .files div { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--surface-2); }
+  .files div span:last-child { margin-left: auto; color: var(--text-3); font-size: var(--fs-sm); }
+  .meta { display: grid; grid-template-columns: 76px 1fr; gap: 9px 12px; margin-top: 22px; font-size: var(--fs-sm); }
+  .meta dt { color: var(--text-3); }
+  .meta dd { color: var(--text-2); display: flex; align-items: center; gap: 6px; }
+  .pv-foot { display: flex; gap: 8px; padding: 12px 22px; border-top: 1px solid var(--border); align-items: center; }
+  .pv-foot .grow { flex: 1; }
+  .pin-btn svg.lucide { transition: transform var(--dur-bouncy) var(--spring-bouncy), color .2s, fill .2s; }
+  .pin-btn.on svg.lucide { transform: rotate(45deg); color: var(--accent); fill: var(--accent-soft); }
+  .del-btn:hover { color: var(--danger) !important; background: var(--danger-soft) !important; }
+
+  .ph { height: 100%; display: grid; place-content: center; justify-items: center; gap: 10px; text-align: center; padding: 24px; }
+  .ph .orb { width: 72px; height: 72px; border-radius: 22px; display: grid; place-items: center; color: #fff; background: var(--accent-grad); box-shadow: var(--glow), inset 0 1px 0 rgb(255 255 255 / .35); animation: orb 5s ease-in-out infinite; margin-bottom: 8px; }
+  .ph .orb svg.lucide { width: 30px; height: 30px; stroke-width: 1.6; }
+  @keyframes orb { 50% { transform: translateY(-6px) rotate(-3deg); } }
+  .ph h4 { font-size: var(--fs-lg); font-weight: 600; }
+  .ph p { color: var(--text-2); max-width: 360px; }
+  .ph .tag { font-size: var(--fs-xs); color: var(--accent-text); background: var(--accent-soft); padding: 2px 8px; border-radius: 999px; }
+
+  .clean { height: 100%; display: flex; flex-direction: column; padding: 24px 28px 16px; }
+  .cl-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; margin-bottom: 22px; }
+  .cl-lbl { font-size: var(--fs-sm); color: var(--text-3); }
+  .cl-total { font-size: 44px; font-weight: 600; letter-spacing: -.03em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .cl-total .unit { font-size: var(--fs-lg); color: var(--text-3); margin-left: 6px; letter-spacing: 0; }
+  .cl-sub { color: var(--text-2); font-size: var(--fs-sm); display: inline-block; white-space: nowrap; }
+  .cl-actions { display: flex; gap: 8px; }
+  .spin.go svg.lucide { animation: spin .9s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .cl-list { display: grid; gap: 4px; }
+  .cl-row { display: grid; grid-template-columns: 18px 32px 1fr 200px 84px; gap: 14px; align-items: center; padding: 10px 12px; border-radius: var(--radius); transition: background .2s, opacity .4s; }
+  .cl-row:hover { background: var(--surface-hover); }
+  .cl-row .ic { width: 32px; height: 32px; border-radius: 9px; }
+  .cl-row .sub { font-size: var(--fs-xs); color: var(--text-3); font-family: var(--font-mono); }
+  .cl-row .nm { display: flex; align-items: center; gap: 8px; }
+  .bar { height: 6px; border-radius: 3px; background: var(--surface-hover); overflow: hidden; }
+  .bar .fill { display: block; height: 100%; width: 0; border-radius: 3px; background: var(--accent-grad); transition: width .9s var(--spring-smooth); }
+  .scanning .bar { background: linear-gradient(90deg, var(--surface-hover) 20%, var(--border-strong) 50%, var(--surface-hover) 80%); background-size: 220% 100%; animation: shimmer 1.15s linear infinite; }
+  .cl-size { text-align: right; font-variant-numeric: tabular-nums; color: var(--text-2); }
+  .scanning .cl-size { color: var(--text-3); }
+  .done-tag { display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-xs); color: var(--success); background: color-mix(in srgb, var(--success) 12%, transparent); padding: 1px 7px 1px 5px; border-radius: 999px; }
+  .done-tag svg { width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 16; stroke-dashoffset: 16; animation: draw .4s var(--ease-out) .15s forwards; }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  .cl-row.cleaned { opacity: .55; }
+  .cl-foot { margin-top: auto; display: flex; align-items: center; gap: 8px; color: var(--text-3); font-size: var(--fs-sm); padding-top: 12px; }
+  @keyframes shake { 20% { transform: translateX(-5px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(2px); } }
+
+  /* ================= 3. OCR ================= */
+  .ocr-stage { position: relative; width: 780px; height: 440px; border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--shadow-lg); cursor: crosshair; user-select: none; }
+  .scene { position: absolute; inset: 0; background: radial-gradient(800px 300px at 18% 8%, #2c3d72 0%, transparent 60%), radial-gradient(600px 400px at 92% 92%, #45285e 0%, transparent 60%), #0e1120; }
+  .scene .stars { position: absolute; inset: 0; background-image: radial-gradient(1px 1px at 20% 30%, #fff8, transparent), radial-gradient(1px 1px at 70% 20%, #fff6, transparent), radial-gradient(1.5px 1.5px at 85% 60%, #fff9, transparent), radial-gradient(1px 1px at 40% 80%, #fff5, transparent), radial-gradient(1px 1px at 60% 50%, #fff7, transparent); }
+  .gbox { position: absolute; left: 32px; top: 42px; width: 300px; padding: 14px 16px; border: 1px solid rgb(255 255 255 / .28); background: rgb(10 12 30 / .72); border-radius: 6px; color: #e8e4d0; font: 13px/1.62 Georgia, serif; }
+  .gbox .t { color: #ffd76a; font-weight: 600; margin-bottom: 4px; }
+  .flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 4; }
+  .sel { position: absolute; left: 24px; top: 32px; width: 0; height: 0; border: 1.5px solid #8b89ff; border-radius: 3px; box-shadow: 0 0 0 9999px rgb(5 6 15 / .5); opacity: 0; z-index: 2; }
+  .sel i { position: absolute; width: 8px; height: 8px; background: #fff; border: 1.5px solid #8b89ff; border-radius: 3px; transform: scale(0); }
+  .sel i:nth-child(1) { left: -5px; top: -5px; } .sel i:nth-child(2) { right: -5px; top: -5px; }
+  .sel i:nth-child(3) { left: -5px; bottom: -5px; } .sel i:nth-child(4) { right: -5px; bottom: -5px; }
+  .beam { position: absolute; left: 0; right: 0; top: 0; height: 2px; background: linear-gradient(90deg, transparent, #b3a9ff, #ff9ad8, transparent); box-shadow: 0 0 18px 4px rgb(160 150 255 / .55); opacity: 0; }
+  .sel-size { position: absolute; left: 24px; top: 0; font: 11px var(--font-mono); color: #fff; background: rgb(0 0 0 / .62); padding: 2px 6px; border-radius: 5px; opacity: 0; z-index: 3; white-space: nowrap; }
+  .cursor { position: absolute; left: 0; top: 0; z-index: 5; pointer-events: none; opacity: 0; color: #fff; filter: drop-shadow(0 1px 2px rgb(0 0 0 / .6)); }
+  .cursor svg { width: 22px; height: 22px; margin: -11px 0 0 -11px; display: block; }
+  .ocr { position: absolute; left: 362px; top: 32px; width: 384px; border-radius: var(--radius-lg); overflow: hidden; z-index: 6; visibility: hidden; transform-origin: 0 20%; cursor: default; }
+  .ocr-head { display: flex; align-items: center; justify-content: space-between; padding: 10px 8px 10px 16px; border-bottom: 1px solid var(--border); }
+  .ocr-head .ttl { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+  .ocr-blk { padding: 12px 16px; }
+  .ocr-blk + .ocr-blk { border-top: 1px solid var(--border); background: var(--surface-hover); }
+  .lang { font-size: var(--fs-xs); color: var(--text-3); display: flex; justify-content: space-between; margin-bottom: 6px; }
+  .ocr-txt { line-height: 1.65; min-height: 64px; }
+  .ocr-txt .w { display: inline-block; white-space: pre; }
+  .ocr-foot { display: flex; align-items: center; gap: 8px; padding: 10px 12px 10px 16px; border-top: 1px solid var(--border); }
+  .ocr-foot .grow { flex: 1; }
+  .switch { display: inline-flex; align-items: center; gap: 8px; color: var(--text-2); font-size: var(--fs-sm); }
+  .switch .track { width: 32px; height: 19px; border-radius: 999px; background: var(--border-strong); position: relative; transition: background .25s; }
+  .switch .track::after { content: ""; position: absolute; left: 2px; top: 2px; width: 15px; height: 15px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / .25);
+    transition: transform var(--dur-bouncy) var(--spring-bouncy), width .2s var(--ease-out); }
+  .switch:active .track::after { width: 19px; }
+  .switch.on .track { background: var(--accent); }
+  .switch.on .track::after { transform: translateX(13px); }
+  .switch.on:active .track::after { transform: translateX(9px); }
+  .replay { position: absolute; right: 14px; bottom: 14px; z-index: 7; color: #fff; background: rgb(255 255 255 / .14); box-shadow: 0 0 0 1px rgb(255 255 255 / .2); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+  .replay:hover { background: rgb(255 255 255 / .24); }
+  .ocr.lifted { box-shadow: var(--shadow-lg), var(--glow); }
+
+  /* ================= 4. Widget ================= */
+  .desk { position: relative; width: 780px; height: 470px; border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--shadow-lg);
+    background: radial-gradient(600px 400px at 0% 0%, #f5b4d6, transparent 60%), radial-gradient(700px 500px at 100% 100%, #8fb6ff, transparent 55%), radial-gradient(500px 300px at 70% 10%, #c8b4ff, transparent 60%), #e9e4f7; }
+  :root[data-theme="dark"] .desk { background: radial-gradient(600px 400px at 0% 0%, #5b2a52, transparent 60%), radial-gradient(700px 500px at 100% 100%, #213a72, transparent 55%), radial-gradient(500px 300px at 70% 10%, #3b2a6a, transparent 60%), #14121f; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .desk { background: radial-gradient(600px 400px at 0% 0%, #5b2a52, transparent 60%), radial-gradient(700px 500px at 100% 100%, #213a72, transparent 55%), radial-gradient(500px 300px at 70% 10%, #3b2a6a, transparent 60%), #14121f; } }
+  .desk-icons { position: absolute; left: 22px; top: 22px; display: grid; gap: 18px; }
+  .desk-icons div { width: 64px; display: grid; justify-items: center; gap: 4px; font-size: var(--fs-xs); color: #fff; text-shadow: 0 1px 3px rgb(0 0 0 / .5); }
+  .desk-icons div span:first-child { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; background: rgb(255 255 255 / .25); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+  .taskbar { position: absolute; left: 0; right: 0; bottom: 0; height: 36px; background: rgb(20 20 30 / .35); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); display: flex; align-items: center; justify-content: flex-end; gap: 12px; padding: 0 14px; color: #fff; font-size: var(--fs-xs); }
+  .taskbar .tray-pocket { width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; position: relative; }
+  .taskbar .tray-pocket svg { width: 18px; height: 18px; }
+  .w-shell { position: absolute; right: 22px; top: 22px; width: max-content; border-radius: var(--radius-lg); overflow: hidden; }
+  .w-shell.collapsed { border-radius: 999px; cursor: pointer; }
+  .w-shell .w-pill { display: none; }
+  .w-shell.collapsed .w-card { display: none; }
+  .w-shell.collapsed .w-pill { display: flex; }
+  .w-card { width: 304px; }
+  .w-head { display: flex; align-items: center; gap: 6px; padding: 10px 8px 6px 10px; }
+  .w-head .seg { flex: 1; }
+  .w-head .seg button { flex: 1; justify-content: center; }
+  .w-body { position: relative; overflow: hidden; }
+  .w-pane { padding: 4px 10px 10px; }
+  .todos { display: grid; gap: 1px; }
+  .todo { display: flex; align-items: center; gap: 10px; padding: 7px 6px; border-radius: 9px; overflow: hidden; }
+  .todo:hover { background: var(--surface-hover); }
+  .todo .label { position: relative; transition: color .35s; }
+  .todo .label::after { content: ""; position: absolute; left: -2px; right: -2px; top: 52%; height: 1.5px; border-radius: 1px; background: currentColor; transform: scaleX(0); transform-origin: left; transition: transform .4s var(--ease-out); }
+  .todo.done .label { color: var(--text-3); }
+  .todo.done .label::after { transform: scaleX(1); }
+  .todo .due { margin-left: auto; font-size: var(--fs-xs); color: var(--text-3); white-space: nowrap; }
+  .todo .due.soon { color: var(--warning); }
+  .todo .del { margin-left: 4px; width: 20px; height: 20px; border-radius: 6px; display: grid; place-items: center; color: var(--text-3); opacity: 0; transform: scale(.7); transition: opacity .15s, transform var(--dur-bouncy) var(--spring-bouncy); }
+  .todo .due + .del { margin-left: 4px; }
+  .todo .label + .del { margin-left: auto; }
+  .todo:hover .del { opacity: 1; transform: none; }
+  .todo .del:hover { background: var(--danger-soft); color: var(--danger); }
+  .todo .del svg.lucide { width: 12px; height: 12px; }
+  .add { display: flex; align-items: center; gap: 10px; padding: 7px 6px; color: var(--text-3); border-radius: 9px; }
+  .add input { flex: 1; border: 0; outline: none; background: none; color: var(--text); }
+  .add input::placeholder { color: var(--text-3); }
+  .add:focus-within { background: var(--surface-hover); }
+  .add:focus-within svg.lucide { color: var(--accent); transform: rotate(90deg); }
+  .add svg.lucide { transition: transform var(--dur-bouncy) var(--spring-bouncy), color .2s; }
+  .note-t { width: 100%; border: 0; outline: none; background: none; font-weight: 600; font-size: var(--fs-md); padding: 4px 6px; }
+  .note-ta { width: 100%; height: 132px; border: 0; outline: none; background: none; resize: none; color: var(--text-2); line-height: 1.7; padding: 4px 6px; }
+  .saved { display: flex; align-items: center; gap: 6px; font-size: var(--fs-xs); color: var(--text-3); padding: 0 6px; }
+  .saved .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--success); }
+  .saved.editing .dot { background: var(--warning); animation: pulseDot 1s ease-in-out infinite; }
+  @keyframes pulseDot { 50% { transform: scale(1.6); opacity: .5; } }
+  .saved .st { display: inline-block; white-space: nowrap; }
+  .focus { display: flex; align-items: center; gap: 12px; margin: 0 10px 10px; padding: 10px 10px 10px 12px; border-radius: var(--radius); background: var(--surface-hover); }
+  .ring { width: 38px; height: 38px; flex: none; transform: rotate(-90deg); }
+  .ring circle { fill: none; stroke-width: 3.5; }
+  .ring .bg { stroke: var(--border-strong); }
+  .ring .fg { stroke: url(#rg); stroke-linecap: round; stroke-dasharray: 94.25; transition: stroke-dashoffset 1s linear, opacity .3s; }
+  .ring.reset .fg { transition: stroke-dashoffset var(--dur-bouncy) var(--spring-bouncy); }
+  .paused .ring .fg { opacity: .45; }
+  .time { font-weight: 600; font-size: var(--fs-lg); font-variant-numeric: tabular-nums; display: inline-flex; }
+  .roll { display: inline-flex; }
+  .roll .d { position: relative; display: inline-block; overflow: hidden; height: 1.3em; line-height: 1.3em; }
+  .roll .d span { display: inline-block; }
+  .roll .d .old { position: absolute; left: 0; top: 0; }
+  .focus .lbl { font-size: var(--fs-xs); color: var(--text-3); display: inline-block; white-space: nowrap; }
+  .focus .grow { flex: 1; min-width: 0; }
+  .paused .time { color: var(--text-2); }
+  .w-pill { align-items: center; gap: 10px; height: 40px; padding: 0 6px 0 10px; white-space: nowrap; }
+  .w-pill .ring { width: 22px; height: 22px; }
+  .w-pill .ring circle { stroke-width: 4; }
+  .w-pill .time { font-size: var(--fs); }
+  .w-pill .btn { width: 28px; height: 28px; border-radius: 999px; }
+  .tray-dot { position: absolute; right: -1px; top: -1px; width: 7px; height: 7px; border-radius: 50%; background: #ff8fcf; box-shadow: 0 0 0 2px rgb(20 20 30 / .5); animation: pulseDot 1.6s ease-in-out infinite; }
+
+  /* ================= 5. Motion system ================= */
+  .curves { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-bottom: 14px; }
+  .curve { padding: 18px; border-radius: var(--radius-lg); background: var(--glass); box-shadow: 0 0 0 1px var(--border); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); cursor: pointer; }
+  .curve h4 { display: flex; justify-content: space-between; align-items: baseline; font-size: var(--fs-md); font-weight: 600; }
+  .curve h4 span { font: var(--fs-sm) var(--font-mono); color: var(--text-3); font-weight: 400; }
+  .curve p { color: var(--text-2); font-size: var(--fs-sm); margin: 2px 0 12px; }
+  .curve svg.plot { width: 100%; height: 86px; overflow: visible; display: block; }
+  .curve .plot path.c { fill: none; stroke: url(#cg); stroke-width: 2.2; stroke-linecap: round; }
+  .curve .plot line { stroke: var(--border-strong); stroke-dasharray: 3 4; }
+  .track { position: relative; height: 26px; margin-top: 12px; border-radius: 999px; background: var(--surface-hover); }
+  .track .dot { position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--accent-grad); box-shadow: var(--glow); }
+  .curve.go .track .dot { left: calc(100% - 23px); }
+  .principles { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+  .principle { padding: 18px; border-radius: var(--radius-lg); background: var(--glass); box-shadow: 0 0 0 1px var(--border); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+  .principle h4 { display: flex; gap: 8px; align-items: center; font-size: var(--fs-md); font-weight: 600; margin-bottom: 4px; }
+  .principle h4 svg.lucide { color: var(--accent); }
+  .principle p { color: var(--text-2); font-size: var(--fs-sm); line-height: 1.65; }
+
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+</style>
+</head>
+<body>
+<div class="aurora" aria-hidden="true"><span class="a1"></span><span class="a2"></span><span class="a3"></span></div>
+<div class="grain" aria-hidden="true"></div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6a68f2"/><stop offset=".55" stop-color="#9a62f0"/><stop offset="1" stop-color="#e06fc4"/></linearGradient>
+    <linearGradient id="cg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6a68f2"/><stop offset=".55" stop-color="#9a62f0"/><stop offset="1" stop-color="#e06fc4"/></linearGradient>
+  </defs>
+</svg>
+
+<div class="page">
+  <header class="hdr reveal">
+    <div class="brand-lg">
+      <div class="logo"><i data-lucide="command"></i></div>
+      <div>
+        <h1>Pocket <span class="grad">流光</span></h1>
+        <p>界面与动效稿 v2。每个界面都可以直接操作。</p>
+      </div>
+    </div>
+    <div class="hdr-actions">
+      <button class="btn" id="replayAll"><i data-lucide="rotate-ccw"></i>重播动画</button>
+      <div class="seg" id="themeSeg">
+        <button data-v="light"><i data-lucide="sun"></i>浅色</button>
+        <button data-v="dark"><i data-lucide="moon"></i>深色</button>
+        <button data-v="auto"><i data-lucide="monitor"></i>自动</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ============ 1. Launcher ============ -->
+  <section class="sec">
+    <div class="sec-h reveal">
+      <span class="num">01</span><h2>启动器</h2>
+      <p>打开时一道流光绕边框转一圈；高亮条用弹簧跟随选择，窗口高度随结果数量平滑伸缩。</p>
+      <div class="try">
+        <span><i data-lucide="keyboard"></i>输入任意文字</span>
+        <span><i data-lucide="arrow-up-down"></i>↑ ↓ 选择</span>
+        <span><i data-lucide="corner-down-left"></i>Enter 执行</span>
+        <span><i data-lucide="x"></i>Esc 关闭</span>
+        <span><i data-lucide="mouse-pointer-click"></i>点右侧前缀切换模式</span>
+      </div>
+    </div>
+    <div class="stage reveal" style="--i:1"><div class="flexrow">
+      <div class="l-wrap">
+        <div class="launcher glass" id="launcher">
+          <div class="l-input">
+            <span class="s-ic"><i data-lucide="search"></i></span>
+            <input id="lq" placeholder="搜索文件、剪贴板、命令…" autocomplete="off" spellcheck="false">
+            <span class="mode-pill" id="lpill">全部</span>
+          </div>
+          <div class="l-body" id="lbody"><div class="hl"></div><div class="lst"></div></div>
+          <div class="l-foot">
+            <div class="brand"><span class="logo sm"><i data-lucide="command"></i></span>Pocket</div>
+            <div class="hints" id="lhints"></div>
+          </div>
+          <div class="toast-host" id="ltoast"></div>
+        </div>
+        <div class="l-reopen glass" id="lreopen"><i data-lucide="command"></i>点击，或按 <span class="kbd">Space</span> 重新打开</div>
+      </div>
+      <div class="prefixes">
+        <div class="note-title">点击前缀，切换模式</div>
+        <button class="prefix" data-p=""><code>·</code><span class="grow">搜文件和文件夹</span><i data-lucide="arrow-right" class="arrow"></i></button>
+        <button class="prefix" data-p="c "><code>c</code><span class="grow">剪贴板历史</span><i data-lucide="arrow-right" class="arrow"></i></button>
+        <button class="prefix" data-p=";"><code>;</code><span class="grow">插入文本片段</span><i data-lucide="arrow-right" class="arrow"></i></button>
+        <button class="prefix" data-p="t moon lord summons"><code>t</code><span class="grow">翻译输入的文字</span><i data-lucide="arrow-right" class="arrow"></i></button>
+        <button class="prefix" data-p=">"><code>&gt;</code><span class="grow">运行功能</span><i data-lucide="arrow-right" class="arrow"></i></button>
+      </div>
+    </div></div>
+  </section>
+
+  <!-- ============ 2. Main window ============ -->
+  <section class="sec">
+    <div class="sec-h reveal">
+      <span class="num">02</span><h2>主窗口</h2>
+      <p>导航指示条用弹簧滑动，图标点击时会弹一下。切页时旧页面模糊淡出，新页面沿方向滑入。</p>
+      <div class="try">
+        <span><i data-lucide="mouse-pointer-click"></i>切换左侧页面，试试「清理与空间」</span>
+        <span><i data-lucide="filter"></i>切换筛选</span>
+        <span><i data-lucide="arrow-up-down"></i>点列表后按 ↑ ↓</span>
+        <span><i data-lucide="pin"></i>置顶、复制、删除、撤销</span>
+      </div>
+    </div>
+    <div class="stage reveal" style="--i:1"><div class="flexrow">
+      <div class="main" id="main">
+        <aside class="side">
+          <div class="brand"><span class="logo md"><i data-lucide="command"></i></span>Pocket</div>
+          <nav class="nav" id="nav">
+            <span class="ind"></span>
+            <a data-p="clipboard" class="on"><i data-lucide="clipboard"></i>剪贴板<span class="count roll" id="clipCount"></span></a>
+            <a data-p="snippets"><i data-lucide="text-quote"></i>文本片段<span class="count">16</span></a>
+            <a data-p="ocr"><i data-lucide="scan-text"></i>截图翻译</a>
+            <a data-p="notes"><i data-lucide="sticky-note"></i>便签与待办</a>
+            <a data-p="batch"><i data-lucide="layers"></i>批量处理</a>
+            <a data-p="clean"><i data-lucide="eraser"></i>清理与空间</a>
+            <a data-p="search"><i data-lucide="search"></i>文件搜索</a>
+            <span class="spacer"></span>
+            <a data-p="settings"><i data-lucide="settings"></i>设置</a>
+          </nav>
+        </aside>
+        <div class="content">
+          <div class="titlebar">
+            <h3 id="ptitle">剪贴板</h3>
+            <div class="grow"></div>
+            <label class="search"><i data-lucide="search"></i><input placeholder="搜索"><span class="kbd">Ctrl</span><span class="kbd">F</span></label>
+            <div class="win-ctl"><span><i data-lucide="minus"></i></span><span><i data-lucide="square"></i></span><span><i data-lucide="x"></i></span></div>
+          </div>
+          <div class="host" id="host"></div>
+        </div>
+        <div class="toast-host" id="mtoast"></div>
+      </div>
+    </div></div>
+  </section>
+
+  <!-- ============ 3. OCR ============ -->
+  <section class="sec">
+    <div class="sec-h reveal">
+      <span class="num">03</span><h2>截图翻译</h2>
+      <p>按下快捷键，屏幕像快门一样闪一下并冻结。框选后有一道扫描光扫过选区，结果卡片从选区旁弹出。识别出的文字逐词浮现，译文先显示加载骨架再逐字出现。</p>
+      <div class="try">
+        <span><i data-lucide="rotate-ccw"></i>点右下角重播</span>
+        <span><i data-lucide="toggle-right"></i>切换「合并断行」看译文差别</span>
+        <span><i data-lucide="copy"></i>复制按钮会变成对勾</span>
+      </div>
+    </div>
+    <div class="stage reveal" style="--i:1"><div class="flexrow">
+      <div class="ocr-stage" id="ocr">
+        <div class="scene"><div class="stars"></div>
+          <div class="gbox"><div class="t">Celestial Sigil</div>Summons the impending doom.<br>Can only be used after defeating<br>the Lunatic Cultist and all four pillars.</div>
+        </div>
+        <div class="sel" id="osel"><i></i><i></i><i></i><i></i><div class="beam" id="obeam"></div></div>
+        <div class="sel-size" id="osize">0 × 0</div>
+        <div class="cursor" id="ocur"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 2v7M12 15v7M2 12h7M15 12h7"/></svg></div>
+        <div class="flash" id="oflash"></div>
+        <div class="ocr glass" id="ocard">
+          <div class="ocr-head">
+            <div class="ttl"><i data-lucide="languages"></i>识别结果</div>
+            <div>
+              <button class="btn ghost icon pin-btn" id="opin" title="钉到屏幕"><i data-lucide="pin"></i></button>
+              <button class="btn ghost icon" id="oclose" title="关闭"><i data-lucide="x"></i></button>
+            </div>
+          </div>
+          <div class="ocr-blk"><div class="lang"><span>原文 · 英语</span><span>Windows OCR</span></div><div class="ocr-txt" id="osrc"></div></div>
+          <div class="ocr-blk"><div class="lang"><span>译文 · 中文</span><span>Edge 翻译</span></div><div class="ocr-txt" id="odst"></div></div>
+          <div class="ocr-foot">
+            <button class="switch on" id="omerge"><span class="track"></span>合并断行</button>
+            <div class="grow"></div>
+            <button class="btn cm" id="ocopy1"><span class="swap"><i data-lucide="copy" class="a"></i><i data-lucide="check" class="b"></i></span><span class="lab">原文</span></button>
+            <button class="btn primary cm" id="ocopy2"><span class="swap"><i data-lucide="copy" class="a"></i><i data-lucide="check" class="b"></i></span><span class="lab">复制译文</span></button>
+          </div>
+        </div>
+        <button class="btn replay" id="oreplay"><i data-lucide="rotate-ccw"></i>重播</button>
+        <div class="toast-host" id="otoast"></div>
+      </div>
+    </div></div>
+  </section>
+
+  <!-- ============ 4. Widget ============ -->
+  <section class="sec">
+    <div class="sec-h reveal">
+      <span class="num">04</span><h2>悬浮小组件</h2>
+      <p>贴在桌面右上角。勾选待办时对勾一笔画出、删除线从左往右划过，随后这一项沉到底部。专注计时的数字逐位滚动，折叠时整张卡片收缩成一个胶囊。</p>
+      <div class="try">
+        <span><i data-lucide="check-circle"></i>勾选或删除待办</span>
+        <span><i data-lucide="plus"></i>新增一条</span>
+        <span><i data-lucide="sticky-note"></i>切到便签并打字</span>
+        <span><i data-lucide="minimize-2"></i>折叠，再点胶囊展开</span>
+        <span><i data-lucide="pause"></i>暂停或重置计时</span>
+      </div>
+    </div>
+    <div class="stage reveal" style="--i:1"><div class="flexrow">
+      <div class="desk">
+        <div class="desk-icons">
+          <div><span><i data-lucide="folder"></i></span><span>Moonrealm</span></div>
+          <div><span><i data-lucide="gamepad-2"></i></span><span>Badminton</span></div>
+          <div><span><i data-lucide="box"></i></span><span>Blender</span></div>
+        </div>
+        <div class="w-shell glass" id="wshell">
+          <div class="w-card" id="wcard">
+            <div class="w-head">
+              <div class="seg" id="wtabs"><button data-v="note"><i data-lucide="sticky-note"></i>便签</button><button data-v="todo" class="on"><i data-lucide="list-checks"></i>待办</button></div>
+              <button class="btn ghost icon" id="wcollapse" title="折叠"><i data-lucide="minimize-2"></i></button>
+            </div>
+            <div class="w-body" id="wbody"></div>
+            <div class="focus" id="wfocus">
+              <svg class="ring" viewBox="0 0 38 38"><circle class="bg" cx="19" cy="19" r="15"/><circle class="fg" cx="19" cy="19" r="15"/></svg>
+              <div class="grow"><div class="time roll" id="wtime"></div><div class="lbl" id="wlbl">专注中 · 今日第 3 个</div></div>
+              <button class="btn ghost icon" id="wplay" title="暂停"><span class="swap"><i data-lucide="pause" class="a"></i><i data-lucide="play" class="b"></i></span></button>
+              <button class="btn ghost icon" id="wreset" title="重置"><i data-lucide="rotate-ccw"></i></button>
+            </div>
+          </div>
+          <div class="w-pill" id="wpill">
+            <svg class="ring" viewBox="0 0 38 38"><circle class="bg" cx="19" cy="19" r="15"/><circle class="fg" cx="19" cy="19" r="15"/></svg>
+            <span class="time roll" id="ptime"></span>
+            <span class="muted" id="pcount">· 3 项待办</span>
+            <button class="btn ghost icon" title="展开"><i data-lucide="maximize-2"></i></button>
+          </div>
+        </div>
+        <div class="taskbar"><span class="tray-pocket"><i data-lucide="command"></i><span class="tray-dot"></span></span><span>21:14</span></div>
+      </div>
+    </div></div>
+  </section>
+
+  <!-- ============ 5. Motion system ============ -->
+  <section class="sec">
+    <div class="sec-h reveal">
+      <span class="num">05</span><h2>动效语言</h2>
+      <p>所有动画只用这三条弹簧曲线，由真实的阻尼弹簧计算后采样生成，不靠动画库。点卡片可以看小球运动。</p>
+    </div>
+    <div class="curves" id="curves"></div>
+    <div class="principles">
+      <div class="principle spot reveal" style="--i:0"><h4><i data-lucide="activity"></i>弹簧，而不是缓动</h4><p>位移、尺寸和高亮都用弹簧。快到终点时有极轻的回弹，看起来"有重量"但不晃。</p></div>
+      <div class="principle spot reveal" style="--i:1"><h4><i data-lucide="hand"></i>随时可以打断</h4><p>动画进行中又有新操作，就从当前位置直接转向新目标，不会等上一段播完。快速按 ↑↓ 可以感受到。</p></div>
+      <div class="principle spot reveal" style="--i:2"><h4><i data-lucide="move-right"></i>方向一致</h4><p>往下选，预览就从下往上进；往右切标签，内容就从右边进。动画方向和操作方向一致。</p></div>
+      <div class="principle spot reveal" style="--i:3"><h4><i data-lucide="sparkles"></i>流光只用来表达"光"</h4><p>渐变色只出现在焦点、进度和主操作上，界面其余部分保持中性色，所以整体不杂乱。</p></div>
+    </div>
+  </section>
+</div>
+
+<script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+<script>
+/* ================================================================
+   Motion helpers
+   ================================================================ */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const rs = getComputedStyle(document.documentElement);
+const EASE = {
+  snappy: rs.getPropertyValue('--spring-snappy').trim(),
+  smooth: rs.getPropertyValue('--spring-smooth').trim(),
+  bouncy: rs.getPropertyValue('--spring-bouncy').trim(),
+  out: 'cubic-bezier(0.16, 1, 0.3, 1)',
+  in: 'cubic-bezier(0.4, 0, 1, 1)',
+  inout: 'cubic-bezier(0.65, 0, 0.35, 1)',
+  linear: 'linear',
+};
+const DUR = { snappy: 440, smooth: 500, bouncy: 730, out: 320, in: 160, inout: 600, linear: 600 };
+function anim(el, kf, o = {}) {
+  const e = o.ease || 'snappy';
+  return el.animate(kf, {
+    duration: RM ? 1 : (o.dur ?? DUR[e] ?? 400),
+    easing: EASE[e] || e,
+    delay: RM ? 0 : (o.delay || 0),
+    fill: o.fill || 'backwards',
+  });
+}
+const sleep = ms => new Promise(r => setTimeout(r, RM ? 0 : ms));
+const icons = () => lucide.createIcons();
+const ic = (n, c = '') => `<i data-lucide="${n}" class="${c}"></i>`;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const ENTER = [{ opacity: 0, transform: 'translateY(6px) scale(.985)', filter: 'blur(4px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }];
+const TICK = '<svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"/></svg>';
+
+function hi(text, q) {
+  if (!q) return esc(text);
+  const i = text.toLowerCase().indexOf(q.toLowerCase());
+  if (i < 0) return esc(text);
+  return esc(text.slice(0, i)) + '<b>' + esc(text.slice(i, i + q.length)) + '</b>' + esc(text.slice(i + q.length));
+}
+
+/* FLIP: elements keep their identity by data-key; moved ones glide, new ones fade in. */
+function flip(container, mutate, stagger = 18) {
+  const before = new Map();
+  $$('[data-key]', container).forEach(el => before.set(el.dataset.key, el.getBoundingClientRect()));
+  mutate();
+  icons();
+  let n = 0;
+  $$('[data-key]', container).forEach(el => {
+    const b = before.get(el.dataset.key);
+    if (b) {
+      const a = el.getBoundingClientRect();
+      const dx = b.left - a.left, dy = b.top - a.top;
+      if (Math.abs(dx) + Math.abs(dy) > .5) anim(el, [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'translate(0, 0)' }]);
+    } else {
+      anim(el, ENTER, { ease: 'smooth', delay: (n++) * stagger });
+    }
+  });
+}
+function animateHeight(el, mutate) {
+  const h0 = el.getBoundingClientRect().height;
+  el.getAnimations().forEach(a => a.cancel());
+  mutate();
+  const h1 = el.getBoundingClientRect().height;
+  if (Math.abs(h1 - h0) > 1) anim(el, [{ height: h0 + 'px' }, { height: h1 + 'px' }], { ease: 'smooth' });
+}
+function placeHL(hl, row, instant) {
+  if (!row) { hl.style.opacity = 0; return; }
+  if (instant) hl.style.transition = 'none';
+  hl.style.opacity = 1;
+  hl.style.transform = `translate(${row.offsetLeft}px, ${row.offsetTop}px)`;
+  hl.style.width = row.offsetWidth + 'px';
+  hl.style.height = row.offsetHeight + 'px';
+  if (instant) { hl.offsetHeight; hl.style.transition = ''; }
+}
+function morphText(el, text, { dir = 1, width = false } = {}) {
+  if (el.textContent === text) return;
+  const w0 = el.getBoundingClientRect().width;
+  el.textContent = text;
+  if (width) {
+    const w1 = el.getBoundingClientRect().width;
+    if (Math.abs(w1 - w0) > .5) anim(el, [{ width: w0 + 'px' }, { width: w1 + 'px' }]);
+  }
+  anim(el, [{ opacity: 0, transform: `translateY(${6 * dir}px)`, filter: 'blur(3px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }], { ease: 'smooth' });
+}
+function tween(el, to, { dur = 800, fmt = v => v.toFixed(1) } = {}) {
+  const from = parseFloat(el.dataset.v || '0');
+  el.dataset.v = to;
+  cancelAnimationFrame(el._raf);
+  if (RM) { el.textContent = fmt(to); return; }
+  const t0 = performance.now();
+  const step = now => {
+    const p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 4);
+    el.textContent = fmt(from + (to - from) * e);
+    if (p < 1) el._raf = requestAnimationFrame(step);
+  };
+  el._raf = requestAnimationFrame(step);
+}
+/* Rolling digits: each changed character slides out upward while the new one rises in. */
+function roll(el, str, dir = 1) {
+  const chars = [...str];
+  while (el.children.length < chars.length) { const d = document.createElement('span'); d.className = 'd'; d.innerHTML = '<span class="cur"></span>'; el.appendChild(d); }
+  while (el.children.length > chars.length) el.lastElementChild.remove();
+  chars.forEach((c, i) => {
+    const slot = el.children[i], cur = slot.querySelector('.cur');
+    if (cur.textContent === c) return;
+    if (cur.textContent === '') { cur.textContent = c; return; }
+    cur.className = 'old';
+    const nw = document.createElement('span'); nw.className = 'cur'; nw.textContent = c; slot.appendChild(nw);
+    anim(cur, [{ transform: 'none', opacity: 1 }, { transform: `translateY(${-75 * dir}%)`, opacity: 0, filter: 'blur(2px)' }], { fill: 'forwards' }).finished.then(() => cur.remove());
+    anim(nw, [{ transform: `translateY(${75 * dir}%)`, opacity: 0, filter: 'blur(2px)' }, { transform: 'none', opacity: 1, filter: 'blur(0)' }]);
+  });
+}
+function toast(host, html, { undo, icon = 'check' } = {}) {
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.innerHTML = `<span class="t-ic">${ic(icon)}</span><span>${html}</span>` + (undo ? '<button class="t-undo">撤销</button>' : '');
+  host.appendChild(t); icons();
+  anim(t, [{ opacity: 0, transform: 'translateY(16px) scale(.86)', filter: 'blur(6px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }], { ease: 'bouncy' });
+  let gone = false;
+  const close = () => {
+    if (gone) return; gone = true;
+    anim(t, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(8px) scale(.94)', filter: 'blur(4px)' }], { ease: 'in', dur: 180, fill: 'forwards' }).finished.then(() => t.remove());
+  };
+  if (undo) t.querySelector('.t-undo').onclick = () => { undo(); close(); };
+  setTimeout(close, undo ? 3800 : 2200);
+}
+function copyMorph(btn, label = '已复制') {
+  if (btn.classList.contains('done')) return;
+  const lab = btn.querySelector('.lab'), orig = lab ? lab.textContent : '';
+  btn.classList.add('done');
+  if (lab) morphText(lab, label, { width: true });
+  setTimeout(() => { btn.classList.remove('done'); if (lab) morphText(lab, orig, { width: true, dir: -1 }); }, 1500);
+}
+function pop(el, s = .8) { anim(el, [{ transform: 'scale(1)' }, { transform: `scale(${s})`, offset: .25 }, { transform: 'scale(1.12)', offset: .6 }, { transform: 'scale(1)' }], { ease: 'out', dur: 460 }); }
+function seg(el, onChange) {
+  const thumb = document.createElement('span'); thumb.className = 'thumb'; el.prepend(thumb);
+  const btns = $$('button', el);
+  let cur = btns.find(b => b.classList.contains('on')) || btns[0];
+  cur.classList.add('on');
+  const place = instant => {
+    if (instant) thumb.style.transition = 'none';
+    thumb.style.width = cur.offsetWidth + 'px';
+    thumb.style.transform = `translateX(${cur.offsetLeft}px)`;
+    if (instant) { thumb.offsetHeight; thumb.style.transition = ''; }
+  };
+  el._place = () => place(true);
+  el._set = v => { const b = btns.find(x => x.dataset.v === v); if (b) { cur.classList.remove('on'); cur = b; b.classList.add('on'); place(true); } };
+  requestAnimationFrame(() => place(true));
+  btns.forEach(b => b.addEventListener('click', e => {
+    if (b === cur) return;
+    const dir = btns.indexOf(b) - btns.indexOf(cur);
+    cur.classList.remove('on'); b.classList.add('on'); cur = b; place();
+    onChange && onChange(b.dataset.v, Math.sign(dir), e);
+  }));
+  return el;
+}
+/* Slide one pane out and the next in, in the direction of travel. */
+function swapPane(host, html, dir = 1, after) {
+  const old = host.firstElementChild;
+  const nw = document.createElement('div');
+  nw.className = old ? old.className : 'pane';
+  nw.innerHTML = html;
+  animateHeight(host, () => {
+    if (old) { old.style.position = 'absolute'; old.style.left = 0; old.style.right = 0; old.style.top = 0; }
+    host.appendChild(nw);
+  });
+  icons();
+  after && after(nw);
+  if (old) anim(old, [{ opacity: 1, transform: 'none', filter: 'blur(0)' }, { opacity: 0, transform: `translateX(${-18 * dir}px)`, filter: 'blur(4px)' }], { ease: 'in', dur: 160, fill: 'forwards' }).finished.then(() => old.remove());
+  anim(nw, [{ opacity: 0, transform: `translateX(${22 * dir}px)`, filter: 'blur(4px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }], { ease: 'smooth', delay: 50 });
+  return nw;
+}
+
+/* ================================================================
+   Theme (circular reveal from the click point)
+   ================================================================ */
+const themeSeg = $('#themeSeg');
+function applyTheme(v) {
+  if (v === 'auto') document.documentElement.removeAttribute('data-theme');
+  else document.documentElement.setAttribute('data-theme', v);
+  try { localStorage.setItem('pocket-theme', v); } catch (e) {}
+}
+seg(themeSeg, (v, d, e) => {
+  if (!document.startViewTransition || RM) return applyTheme(v);
+  const x = e.clientX, y = e.clientY;
+  const t = document.startViewTransition(() => applyTheme(v));
+  t.ready.then(() => {
+    const r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+    document.documentElement.animate({ clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] },
+      { duration: 700, easing: 'cubic-bezier(.3, .7, .1, 1)', pseudoElement: '::view-transition-new(root)' });
+  });
+});
+let savedTheme = 'auto';
+try { savedTheme = localStorage.getItem('pocket-theme') || 'auto'; } catch (e) {}
+applyTheme(savedTheme); themeSeg._set(savedTheme);
+
+/* ================================================================
+   1. Launcher
+   ================================================================ */
+const FILES = [
+  { k: 'f1', kind: 'folder', icon: 'folder', name: 'Moonrealm', path: 'C:\\Users\\Administrator\\Documents\\My Games\\Terraria\\tModLoader\\ModSources' },
+  { k: 'f2', kind: 'file', icon: 'file-code', name: 'Moonrealm.cs', path: '…\\ModSources\\Moonrealm', meta: '1.3 KB' },
+  { k: 'f3', kind: 'file', icon: 'image', name: 'moon_boss_sheet.png', path: '…\\Moonrealm\\Assets\\Bosses', meta: '212 KB' },
+  { k: 'f4', kind: 'file', icon: 'file-text', name: 'zh-Hans_Mods.Moonrealm.hjson', path: '…\\Moonrealm\\Localization', meta: '8 KB' },
+  { k: 'f5', kind: 'folder', icon: 'folder', name: 'Badminton', path: 'E:\\Godotproject' },
+  { k: 'f6', kind: 'file', icon: 'file-code', name: 'shuttle.gd', path: 'E:\\Godotproject\\Badminton\\scripts', meta: '6 KB' },
+  { k: 'f7', kind: 'file', icon: 'settings-2', name: 'project.godot', path: 'E:\\Godotproject\\Badminton', meta: '1 KB' },
+  { k: 'f8', kind: 'file', icon: 'file-text', name: 'war_focus.txt', path: '…\\mod\\war\\common\\national_focus', meta: '42 KB' },
+  { k: 'f9', kind: 'file', icon: 'box', name: 'pistol_rig.blend', path: 'F:\\Work\\3ddd\\pistol', meta: '18 MB' },
+];
+const CLIPS = [
+  { k: 'c1', kind: 'clip', icon: 'code', name: 'git commit -m "fix: shuttle collision"', path: 'VS Code · 刚刚' },
+  { k: 'c2', kind: 'clip', icon: 'code', name: 'MoonLordSpawnRate = 0.35f;', path: 'VS Code · 20 分钟前' },
+  { k: 'c3', kind: 'clip', icon: 'link', name: 'https://terraria.wiki.gg/wiki/Moon_Lord', path: 'Edge · 1 小时前' },
+  { k: 'c4', kind: 'clip', icon: 'code', name: 'focus_tree = { id = war_focus_tree', path: 'Notepad++ · 9 分钟前' },
+  { k: 'c5', kind: 'clip', icon: 'image', name: '截图 1280 × 720', path: '截图翻译 · 3 分钟前' },
+];
+const SNIPS = [
+  { k: 's1', kind: 'snip', icon: 'calendar', name: ';date', path: '2026-11-28' },
+  { k: 's2', kind: 'snip', icon: 'braces', name: ';loc', path: 'Mods.Moonrealm.Items.{name}.DisplayName: ' },
+  { k: 's3', kind: 'snip', icon: 'hash', name: ';todo', path: '// TODO(pocket): ' },
+  { k: 's4', kind: 'snip', icon: 'code', name: ';gdready', path: 'func _ready() -> void:' },
+];
+const CMDS = [
+  { k: 'm1', kind: 'cmd', icon: 'scan-text', name: '截图翻译', path: '框选屏幕文字并翻译', keys: ['Ctrl', 'Shift', 'X'] },
+  { k: 'm2', kind: 'cmd', icon: 'clipboard', name: '剪贴板历史', path: '打开主窗口', keys: ['Ctrl', 'Shift', 'V'] },
+  { k: 'm3', kind: 'cmd', icon: 'timer', name: '开始专注 25 分钟', path: '番茄钟' },
+  { k: 'm4', kind: 'cmd', icon: 'eraser', name: '清理缓存', path: 'Godot · Gradle · Blender · 系统临时文件' },
+  { k: 'm5', kind: 'cmd', icon: 'settings', name: '打开设置', path: 'Pocket' },
+];
+const MODES = {
+  all: { label: '全部', hints: [['打开', ['↵']], ['所在位置', ['Ctrl', '↵']], ['更多操作', ['Ctrl', 'K']]] },
+  clip: { label: '剪贴板', hints: [['粘贴', ['↵']], ['仅复制', ['Ctrl', '↵']]] },
+  snip: { label: '文本片段', hints: [['插入', ['↵']], ['编辑', ['Ctrl', 'E']]] },
+  tr: { label: '翻译', hints: [['复制译文', ['↵']], ['替换原文', ['Ctrl', '↵']]] },
+  cmd: { label: '命令', hints: [['运行', ['↵']]] },
+};
+const L = { el: $('#launcher'), input: $('#lq'), body: $('#lbody'), hl: $('#lbody .hl'), lst: $('#lbody .lst'), pill: $('#lpill'), hints: $('#lhints'), host: $('#ltoast'), sel: 0, rows: [], mode: null, trTimer: 0 };
+
+function parseQ(q) {
+  if (q.startsWith('c ')) return ['clip', q.slice(2).trim()];
+  if (q.startsWith(';')) return ['snip', q.slice(1).trim()];
+  if (q.startsWith('t ')) return ['tr', q.slice(2)];
+  if (q.startsWith('>')) return ['cmd', q.slice(1).trim()];
+  return ['all', q.trim()];
+}
+const matches = (it, q) => !q || (it.name + ' ' + it.path).toLowerCase().includes(q.toLowerCase());
+function groupsFor(mode, q) {
+  if (mode === 'clip') return [['剪贴板', CLIPS.filter(i => matches(i, q))]];
+  if (mode === 'snip') return [['文本片段', SNIPS.filter(i => matches(i, q))]];
+  if (mode === 'cmd') return [['命令', CMDS.filter(i => matches(i, q))]];
+  if (!q) return [['最近使用', FILES.slice(0, 3)], ['建议', CMDS.slice(0, 2)]];
+  return [['文件', FILES.filter(i => matches(i, q)).slice(0, 5)], ['剪贴板', CLIPS.filter(i => matches(i, q)).slice(0, 2)], ['命令', CMDS.filter(i => matches(i, q)).slice(0, 2)]].filter(g => g[1].length);
+}
+const kbdHTML = keys => keys.map(k => `<span class="kbd">${k === '↵' ? ic('corner-down-left') : k}</span>`).join('');
+function rowHTML(it, q) {
+  const meta = it.keys ? `<span class="mt">${kbdHTML(it.keys)}</span>` : it.meta ? `<span class="mt">${esc(it.meta)}</span>` : '';
+  return `<div class="row" data-key="${it.k}" data-kind="${it.kind}" data-label="${esc(it.name)}">
+    <span class="ic">${ic(it.icon)}</span><span class="nm">${hi(it.name, q)}</span><span class="pt">${esc(it.path)}</span>${meta}
+    <span class="kbd enter">${ic('corner-down-left')}</span></div>`;
+}
+const DICT = { hello: '你好', world: '世界', summons: '召唤', impending: '迫在眉睫的', doom: '末日', celestial: '天界', sigil: '符印', can: '可以', only: '只', used: '使用', after: '之后', defeating: '击败', boss: '首领', error: '错误', file: '文件', not: '未', found: '找到', the: '', be: '', a: '', moon: '月亮' };
+function fakeTr(s) {
+  if (!s.trim()) return '';
+  if (/[\u4e00-\u9fa5]/.test(s)) return '（演示稿）这里会显示英文译文';
+  return s.toLowerCase().replace(/moon lord/g, ' 月之领主 ').split(/\s+/).map(w => w in DICT ? DICT[w.replace(/[^a-z]/g, '')] ?? w : (DICT[w.replace(/[^a-z]/g, '')] ?? w)).join('').trim() || '…';
+}
+function revealChars(el, text, step = 14) {
+  el.innerHTML = '';
+  [...text].forEach((c, i) => {
+    if (c === '\n') { el.appendChild(document.createElement('br')); return; }
+    const s = document.createElement('span'); s.className = 'w'; s.textContent = c; el.appendChild(s);
+    anim(s, [{ opacity: 0, transform: 'translateY(4px)', filter: 'blur(4px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }], { ease: 'smooth', delay: Math.min(i * step, 700) });
+  });
+}
+function setMode(mode) {
+  if (L.mode === mode) return;
+  const first = L.mode === null;
+  L.mode = mode;
+  if (first) { L.pill.textContent = MODES[mode].label; }
+  else { morphText(L.pill, MODES[mode].label, { width: true }); pop(L.pill, .9); }
+  L.hints.innerHTML = MODES[mode].hints.map(([t, k]) => `<span>${t} ${kbdHTML(k)}</span>`).join('');
+  icons();
+  if (!first) $$('span', L.hints).forEach((s, i) => anim(s, ENTER, { ease: 'smooth', delay: i * 40 }));
+}
+function renderL() {
+  const [mode, q] = parseQ(L.input.value);
+  setMode(mode);
+  clearTimeout(L.trTimer);
+  animateHeight(L.body, () => flip(L.lst, () => {
+    if (mode === 'tr') {
+      L.lst.innerHTML = `<div class="tr" data-key="tr"><div class="tr-src"><span class="lbl">英语 · 自动识别</span>${q.trim() ? esc(q) : '<span class="muted">输入要翻译的文字…</span>'}</div>
+        <div class="tr-dst"><span class="lbl">中文 · Edge 翻译</span><div class="tr-out">${q.trim() ? '<div class="sk" style="width:80%"></div><div class="sk" style="width:46%"></div>' : '<span class="muted">—</span>'}</div></div></div>`;
+      return;
+    }
+    const gs = groupsFor(mode, q);
+    if (!gs.length || gs.every(g => !g[1].length)) {
+      L.lst.innerHTML = `<div class="l-empty" data-key="empty">${ic('search-x')}<div>没有找到「${esc(q)}」</div><span>试试 c 搜剪贴板，或 &gt; 运行命令</span></div>`;
+      return;
+    }
+    L.lst.innerHTML = gs.map(([t, items]) => `<div class="gt" data-key="g-${t}"><span>${t}</span><span>${items.length}</span></div>` + items.map(it => rowHTML(it, q)).join('')).join('');
+  }));
+  L.rows = $$('.row', L.lst);
+  L.sel = Math.max(0, Math.min(L.sel, L.rows.length - 1));
+  setSel();
+  if (mode === 'tr' && q.trim()) {
+    L.trTimer = setTimeout(() => { const out = $('.tr-out', L.lst); if (out) animateHeight(L.body, () => revealChars(out, fakeTr(q), 22)); }, RM ? 0 : 520);
+  }
+}
+function setSel() {
+  L.rows.forEach((r, i) => r.classList.toggle('active', i === L.sel));
+  placeHL(L.hl, L.rows[L.sel]);
+}
+function runRow(r) {
+  if (!r) return;
+  anim(r, [{ transform: 'scale(1)' }, { transform: 'scale(.97)', offset: .3 }, { transform: 'scale(1)' }], { ease: 'out', dur: 320 });
+  anim(L.hl, [{ filter: 'brightness(1)' }, { filter: 'brightness(1.35) saturate(1.3)', offset: .3 }, { filter: 'brightness(1)' }], { ease: 'out', dur: 420 });
+  const label = r.dataset.label;
+  const msg = { file: `已打开 ${label}`, folder: `已打开 ${label}`, clip: '已粘贴到当前窗口', snip: `已插入片段 ${label}`, cmd: `正在运行：${label}` }[r.dataset.kind] || '完成';
+  toast(L.host, esc(msg));
+}
+async function openL(type = false) {
+  L.el.classList.remove('closed');
+  L.el.getAnimations().forEach(a => a.cancel());
+  $('#lreopen').classList.remove('show');
+  anim(L.el, [{ opacity: 0, transform: 'translateY(-12px) scale(.94)', filter: 'blur(12px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }], { ease: 'snappy', dur: 520 });
+  L.el.classList.remove('sweeping'); void L.el.offsetWidth; L.el.classList.add('sweeping');
+  if (!type) { L.input.focus({ preventScroll: true }); return; }
+  L.input.value = ''; L.sel = 0; renderL();
+  await sleep(480);
+  for (const ch of 'moon') { L.input.value += ch; L.sel = 0; renderL(); await sleep(120); }
+}
+function closeL() {
+  anim(L.el, [{ opacity: 1, transform: 'none', filter: 'blur(0)' }, { opacity: 0, transform: 'translateY(-6px) scale(.96)', filter: 'blur(8px)' }], { ease: 'in', dur: 180, fill: 'forwards' }).finished.then(() => {
+    L.el.classList.add('closed');
+    const h = $('#lreopen'); h.classList.add('show'); anim(h, ENTER, { ease: 'bouncy' });
+  });
+}
+L.input.addEventListener('input', () => { L.sel = 0; renderL(); });
+L.input.addEventListener('keydown', e => {
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault();
+    if (!L.rows.length) return;
+    L.sel = (L.sel + (e.key === 'ArrowDown' ? 1 : -1) + L.rows.length) % L.rows.length;
+    setSel();
+  } else if (e.key === 'Enter') { e.preventDefault(); runRow(L.rows[L.sel]); }
+  else if (e.key === 'Escape') { e.preventDefault(); L.input.blur(); closeL(); }
+});
+L.body.addEventListener('mousemove', e => {
+  const r = e.target.closest('.row');
+  if (r) { const i = L.rows.indexOf(r); if (i >= 0 && i !== L.sel) { L.sel = i; setSel(); } }
+  L.hl.style.setProperty('--mx', (e.clientX - L.hl.getBoundingClientRect().left) + 'px');
+});
+L.body.addEventListener('click', e => { const r = e.target.closest('.row'); if (r) runRow(r); });
+$('#lreopen').addEventListener('click', () => openL());
+document.addEventListener('keydown', e => {
+  if (e.code === 'Space' && $('#lreopen').classList.contains('show') && !e.target.closest('input, textarea')) { e.preventDefault(); openL(); }
+});
+$$('.prefix').forEach(p => p.addEventListener('click', () => {
+  if (L.el.classList.contains('closed')) openL();
+  L.input.value = p.dataset.p; L.sel = 0; renderL();
+  L.input.focus({ preventScroll: true });
+  L.input.setSelectionRange(L.input.value.length, L.input.value.length);
+}));
+renderL();
+
+/* ================================================================
+   2. Main window
+   ================================================================ */
+let CLIP = [
+  { k: 'k1', type: 'code', text: 'git commit -m "fix: shuttle collision"', src: 'VS Code', time: '刚刚', lang: 'Shell' },
+  { k: 'k2', type: 'image', text: '截图', src: '截图翻译', time: '3 分钟前' },
+  { k: 'k3', type: 'code', text: 'focus_tree = { id = war_focus_tree', src: 'Notepad++', time: '9 分钟前', lang: 'Paradox Script' },
+  { k: 'k4', type: 'files', text: 'player_idle.png 等 3 个文件', src: '资源管理器', time: '12 分钟前' },
+  { k: 'k5', type: 'link', text: 'https://terraria.wiki.gg/wiki/Moon_Lord', src: 'Edge', time: '1 小时前' },
+  { k: 'k6', type: 'text', text: '月之领主现在会在血月之后的第二天晚上降临。', src: '微信', time: '昨天', pinned: true },
+  { k: 'k7', type: 'code', text: 'MoonLordSpawnRate = 0.35f;', src: 'VS Code', time: '昨天', lang: 'C#' },
+];
+let clipTotal = 248;
+const TYPEICON = { code: 'code', image: 'image', files: 'files', link: 'link', text: 'type' };
+const M = { host: $('#host'), title: $('#ptitle'), toast: $('#mtoast'), nav: $('#nav'), filter: 'all', sel: 0, rows: [], page: 'clipboard', cleanState: null };
+const navInd = $('.ind', M.nav);
+function placeNav(a, instant) {
+  if (instant) navInd.style.transition = 'none';
+  navInd.style.transform = `translateY(${a.offsetTop}px)`;
+  if (instant) { navInd.offsetHeight; navInd.style.transition = ''; }
+}
+roll($('#clipCount'), String(clipTotal));
+
+const PAGES = {
+  clipboard: ['剪贴板', () => `<div class="clip-page">
+    <div class="list" tabindex="0">
+      <div class="list-tools">
+        <div class="seg" id="cfilter"><button data-v="all" class="${M.filter === 'all' ? 'on' : ''}">全部</button><button data-v="text" class="${M.filter === 'text' ? 'on' : ''}">文本</button><button data-v="image" class="${M.filter === 'image' ? 'on' : ''}">图片</button><button data-v="files" class="${M.filter === 'files' ? 'on' : ''}">文件</button><button data-v="pinned" class="${M.filter === 'pinned' ? 'on' : ''}">置顶</button></div>
+        <button class="btn ghost icon" id="cpause" title="暂停记录"><span class="swap"><i data-lucide="pause" class="a"></i><i data-lucide="play" class="b"></i></span></button>
+      </div>
+      <div class="clips"><div class="hl"></div><div class="clst"></div></div>
+    </div>
+    <div class="preview"><div class="pv-body" id="pv"></div>
+      <div class="pv-foot">
+        <button class="btn primary" id="cpaste">${ic('corner-down-left')}粘贴</button>
+        <button class="btn cm" id="ccopy"><span class="swap">${ic('copy', 'a')}${ic('check', 'b')}</span><span class="lab">复制</span></button>
+        <button class="btn" id="csnip">${ic('text-quote')}存为片段</button>
+        <div class="grow"></div>
+        <button class="btn ghost icon pin-btn" id="cpin" title="置顶">${ic('pin')}</button>
+        <button class="btn ghost icon del-btn" id="cdel" title="删除">${ic('trash-2')}</button>
+      </div>
+    </div></div>`, initClip],
+  snippets: ['文本片段', () => placeholder('text-quote', '文本片段', '用关键词快速插入常用文本，支持 {date}、{clipboard} 等变量。', 'M2')],
+  ocr: ['截图翻译', () => placeholder('scan-text', '截图翻译历史', '每次截图识别的原文、译文和截图都会保存在这里，可以搜索。', 'M4')],
+  notes: ['便签与待办', () => placeholder('sticky-note', '便签与待办', '管理悬浮小组件里的便签、待办和专注记录。', 'M5')],
+  batch: ['批量处理', () => placeholder('layers', '批量处理', '拖入文件，批量重命名，或转换图片、音频、视频格式。', 'M6')],
+  clean: ['清理与空间', cleanHTML, initClean],
+  search: ['文件搜索', () => placeholder('folder-search', '文件搜索', '设置索引范围和排除目录，查看索引状态。', 'M3')],
+  settings: ['设置', () => placeholder('settings', '设置', '快捷键、主题、开机自启、翻译服务和数据存放位置。', 'M1')],
+};
+function placeholder(icon, title, text, m) {
+  return `<div class="ph"><div class="orb">${ic(icon)}</div><h4>${title}</h4><p>${text}</p><span class="tag">将在 ${m} 实现</span></div>`;
+}
+const navOrder = $$('a', M.nav).map(a => a.dataset.p);
+function goPage(id, a, first) {
+  const [title, html, init] = PAGES[id];
+  const dir = Math.sign(navOrder.indexOf(id) - navOrder.indexOf(M.page)) || 1;
+  M.page = id;
+  $$('a', M.nav).forEach(x => x.classList.toggle('on', x === a));
+  placeNav(a, first);
+  if (!first) { pop($('svg', a), .7); morphText(M.title, title, { dir, width: true }); }
+  const old = M.host.firstElementChild;
+  const nw = document.createElement('div'); nw.className = 'pg'; nw.innerHTML = html();
+  if (old) { old.style.position = 'absolute'; old.style.inset = '0'; }
+  M.host.appendChild(nw); icons();
+  init && init(nw, first);
+  if (old) anim(old, [{ opacity: 1, transform: 'none', filter: 'blur(0)' }, { opacity: 0, transform: `translateY(${-10 * dir}px)`, filter: 'blur(5px)' }], { ease: 'in', dur: 150, fill: 'forwards' }).finished.then(() => old.remove());
+  if (!first) anim(nw, [{ opacity: 0, transform: `translateY(${14 * dir}px)`, filter: 'blur(5px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }], { ease: 'smooth', delay: 60 });
+}
+$$('a', M.nav).forEach(a => a.addEventListener('click', () => { if (a.dataset.p !== M.page) goPage(a.dataset.p, a); else pop($('svg', a), .8); }));
+
+/* --- clipboard page --- */
+const visibleClips = () => CLIP.filter(c => M.filter === 'all' || (M.filter === 'text' && ['code', 'text', 'link'].includes(c.type)) || M.filter === c.type || (M.filter === 'pinned' && c.pinned));
+const clipRow = c => `<div class="clip" data-key="${c.k}"><span class="ic">${ic(TYPEICON[c.type])}</span><div class="cb">${c.type === 'image' ? '<div class="ithumb"></div>' : `<div class="tx ${c.type === 'code' ? 'mono' : ''}">${esc(c.text)}</div>`}
+  <div class="sub">${c.pinned ? ic('pin') : ''}${esc(c.src)} · ${esc(c.time)}</div></div><span class="kbd k">${ic('corner-down-left')}</span></div>`;
+function previewHTML(c) {
+  if (!c) return '<div class="clip-empty">' + ic('inbox') + '<span>没有选中内容</span></div>';
+  let body = '';
+  if (c.type === 'code') {
+    const hl = esc(c.text).replace(/(&quot;.*?&quot;)/g, '<span class="s">$1</span>').replace(/\b(git|commit|focus_tree|id)\b/g, '<span class="k2">$1</span>');
+    body = `<div class="code"><div class="code-h"><span>代码 · 1 行</span><span>${c.lang}</span></div><pre>${hl}</pre></div>`;
+  } else if (c.type === 'image') {
+    body = `<div class="shot"><i class="bar" style="top:22%;width:42%"></i><i class="bar" style="top:34%;width:56%;opacity:.6"></i><i class="bar" style="top:46%;width:48%;opacity:.5"></i></div>`;
+  } else if (c.type === 'files') {
+    body = `<div class="files"><div>${ic('image')}<span>player_idle.png</span><span>24 KB</span></div><div>${ic('image')}<span>player_run.png</span><span>61 KB</span></div><div>${ic('image')}<span>player_jump.png</span><span>33 KB</span></div></div>`;
+  } else if (c.type === 'link') {
+    body = `<div class="linkcard"><span class="fav">T</span><div><div>Moon Lord - Terraria Wiki</div><div class="u">${esc(c.text)}</div></div></div>`;
+  } else body = `<p class="pv-text">${esc(c.text)}</p>`;
+  const size = c.type === 'image' ? '1280 × 720 · 184 KB' : c.type === 'files' ? '3 个文件 · 118 KB' : `${c.text.length} 个字符`;
+  return body + `<dl class="meta"><dt>来源</dt><dd>${ic('app-window')}${esc(c.src)}</dd><dt>时间</dt><dd>${esc(c.time)}</dd><dt>大小</dt><dd>${size}</dd><dt>状态</dt><dd>${c.pinned ? '已置顶' : '普通'}</dd></dl>`;
+}
+function initClip(pg) {
+  M.pg = pg;
+  seg($('#cfilter', pg), v => { M.filter = v; M.sel = 0; renderClips(1); });
+  renderClips(0, true);
+  const list = $('.list', pg);
+  $('.clst', pg).addEventListener('click', e => { const r = e.target.closest('.clip'); if (!r) return; const i = M.rows.indexOf(r); selectClip(i, Math.sign(i - M.sel) || 1); list.focus({ preventScroll: true }); });
+  list.addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const d = e.key === 'ArrowDown' ? 1 : -1; const i = Math.max(0, Math.min(M.rows.length - 1, M.sel + d)); if (i !== M.sel) selectClip(i, d); }
+    if (e.key === 'Delete') delClip();
+    if (e.key === 'Enter') $('#cpaste', pg).click();
+  });
+  $('#cpaste', pg).onclick = () => { const c = visibleClips()[M.sel]; if (c) toast(M.toast, `已粘贴到 ${esc(c.src)}`); };
+  $('#ccopy', pg).onclick = e => copyMorph(e.currentTarget);
+  $('#csnip', pg).onclick = () => toast(M.toast, '已存为片段 <b>;git</b>', { icon: 'text-quote' });
+  $('#cpin', pg).onclick = e => {
+    const c = visibleClips()[M.sel]; if (!c) return;
+    c.pinned = !c.pinned; e.currentTarget.classList.toggle('on', c.pinned); pop($('svg', e.currentTarget), .7);
+    renderClips(0);
+  };
+  $('#cdel', pg).onclick = delClip;
+  $('#cpause', pg).onclick = e => { const b = e.currentTarget; b.classList.toggle('done'); toast(M.toast, b.classList.contains('done') ? '已暂停记录剪贴板' : '已恢复记录', { icon: b.classList.contains('done') ? 'pause' : 'play' }); };
+}
+function renderClips(dir, instant) {
+  const pg = M.pg, lst = $('.clst', pg);
+  flip(lst, () => { const v = visibleClips(); lst.innerHTML = v.length ? v.map(clipRow).join('') : `<div class="clip-empty" data-key="empty">${ic('inbox')}<span>这里还没有内容</span></div>`; });
+  M.rows = $$('.clip', lst);
+  M.sel = Math.max(0, Math.min(M.sel, M.rows.length - 1));
+  selectClip(M.sel, dir, instant, true);
+}
+function selectClip(i, dir, instant, force) {
+  const pg = M.pg, changed = i !== M.sel || force;
+  M.sel = i;
+  M.rows.forEach((r, j) => r.classList.toggle('active', j === i));
+  placeHL($('.clips .hl', pg), M.rows[i], instant);
+  const c = visibleClips()[i];
+  $('#cpin', pg).classList.toggle('on', !!(c && c.pinned));
+  if (!changed) return;
+  const pv = $('#pv', pg);
+  pv.innerHTML = previewHTML(c); icons();
+  if (!instant) $$(':scope > *', pv).forEach((el, n) => anim(el, [{ opacity: 0, transform: `translateY(${12 * (dir || 1)}px)`, filter: 'blur(4px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }], { ease: 'smooth', delay: n * 45 }));
+}
+function delClip() {
+  const v = visibleClips(), c = v[M.sel], row = M.rows[M.sel];
+  if (!c || !row) return;
+  const idx = CLIP.indexOf(c);
+  anim(row, [{ opacity: 1, transform: 'none', filter: 'blur(0)' }, { opacity: 0, transform: 'translateX(-24px) scale(.97)', filter: 'blur(3px)' }], { ease: 'in', dur: 170, fill: 'forwards' }).finished.then(() => {
+    CLIP.splice(idx, 1); clipTotal--; roll($('#clipCount'), String(clipTotal), -1);
+    renderClips(1);
+    toast(M.toast, '已删除 1 条记录', { icon: 'trash-2', undo: () => { CLIP.splice(idx, 0, c); clipTotal++; roll($('#clipCount'), String(clipTotal)); if (M.page === 'clipboard') { M.sel = Math.max(0, visibleClips().indexOf(c)); renderClips(-1); } } });
+  });
+}
+
+/* --- clean page --- */
+const CLEAN = [
+  { k: 'godot', icon: 'gamepad-2', name: 'Godot 导入缓存', path: 'E:\\Godotproject\\*\\.godot', size: 2.8 },
+  { k: 'gradle', icon: 'package', name: 'Gradle 缓存', path: '%USERPROFILE%\\.gradle\\caches', size: 4.1 },
+  { k: 'dotnet', icon: 'braces', name: '.NET 构建输出', path: '…\\Moonrealm\\bin, obj', size: 1.2 },
+  { k: 'blender', icon: 'box', name: 'Blender 临时文件', path: '%TEMP%\\blender_*', size: .64 },
+  { k: 'temp', icon: 'hard-drive', name: '系统临时文件', path: '%TEMP%', size: 3.6 },
+  { k: 'thumb', icon: 'image', name: '缩略图缓存', path: '%LOCALAPPDATA%\\…\\Explorer', size: .21 },
+];
+const fmtSize = v => v >= 1 ? v.toFixed(1) + ' GB' : Math.round(v * 1024) + ' MB';
+function cleanHTML() {
+  return `<div class="clean">
+    <div class="cl-head">
+      <div><div class="cl-lbl">可释放空间</div><div class="cl-total"><span id="ctotal" data-v="0">0.0</span><span class="unit">GB</span></div><div class="cl-sub" id="csub">正在扫描 6 个位置…</div></div>
+      <div class="cl-actions"><button class="btn" id="crescan"><span class="spin">${ic('rotate-cw')}</span>重新扫描</button><button class="btn primary" id="cgo">${ic('sparkles')}<span class="lab">清理选中</span></button></div>
+    </div>
+    <div class="cl-list">${CLEAN.map(c => `<div class="cl-row scanning" data-k="${c.k}"><button class="cbx on">${TICK}</button><span class="ic">${ic(c.icon)}</span>
+      <div><div class="nm">${c.name}</div><div class="sub">${esc(c.path)}</div></div><div class="bar"><span class="fill"></span></div><div class="cl-size"><span class="num">扫描中</span></div></div>`).join('')}</div>
+    <div class="cl-foot">${ic('shield-check')}只会清理以上白名单位置；默认移入回收站，可以随时恢复。</div></div>`;
+}
+function initClean(pg) {
+  const st = { checked: new Set(CLEAN.map(c => c.k)), cleaned: new Set(), scanned: false };
+  M.cleanState = st;
+  const total = $('#ctotal', pg), sub = $('#csub', pg), maxS = Math.max(...CLEAN.map(c => c.size));
+  const sum = () => CLEAN.filter(c => st.checked.has(c.k) && !st.cleaned.has(c.k) && st.scanned).reduce((a, c) => a + c.size, 0);
+  const rows = $$('.cl-row', pg);
+  async function scan() {
+    st.scanned = false; st.cleaned.clear();
+    const spin = $('.spin', pg); spin.classList.add('go');
+    morphText(sub, '正在扫描 6 个位置…');
+    tween(total, 0, { dur: 300 });
+    rows.forEach(r => { r.classList.add('scanning'); r.classList.remove('cleaned'); $('.fill', r).style.width = '0'; $('.num', r).textContent = '扫描中'; $('.num', r).dataset.v = 0; $('.done-tag', r)?.remove(); $('.cbx', r).disabled = false; });
+    let acc = 0;
+    for (const [i, r] of rows.entries()) {
+      await sleep(260);
+      const c = CLEAN[i];
+      r.classList.remove('scanning');
+      $('.fill', r).style.width = (c.size / maxS * 100) + '%';
+      tween($('.num', r), c.size, { fmt: fmtSize });
+      if (st.checked.has(c.k)) { acc += c.size; tween(total, acc); }
+    }
+    st.scanned = true; spin.classList.remove('go');
+    morphText(sub, '扫描完成 · 用时 1.6 秒 · 已勾选 ' + st.checked.size + ' 项');
+  }
+  rows.forEach((r, i) => $('.cbx', r).addEventListener('click', e => {
+    const b = e.currentTarget, k = CLEAN[i].k;
+    if (st.cleaned.has(k)) return;
+    b.classList.toggle('on'); b.classList.contains('on') ? st.checked.add(k) : st.checked.delete(k);
+    if (st.scanned) { tween(total, sum(), { dur: 500 }); morphText(sub, '已勾选 ' + st.checked.size + ' 项'); }
+  }));
+  $('#crescan', pg).onclick = scan;
+  $('#cgo', pg).onclick = async e => {
+    const btn = e.currentTarget;
+    const todo = CLEAN.filter(c => st.checked.has(c.k) && !st.cleaned.has(c.k));
+    if (!st.scanned || !todo.length) { btn.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-5px)' }, { transform: 'translateX(5px)' }, { transform: 'translateX(-3px)' }, { transform: 'translateX(0)' }], { duration: 380, easing: 'ease-out' }); return; }
+    const freed = todo.reduce((a, c) => a + c.size, 0);
+    for (const c of todo) {
+      const r = rows[CLEAN.indexOf(c)];
+      st.cleaned.add(c.k);
+      $('.fill', r).style.width = '0';
+      tween($('.num', r), 0, { fmt: v => v < .005 ? '0 MB' : fmtSize(v) });
+      r.classList.add('cleaned'); $('.cbx', r).disabled = true;
+      $('.nm', r).insertAdjacentHTML('beforeend', `<span class="done-tag">${TICK}已清理</span>`);
+      anim($('.done-tag', r), [{ opacity: 0, transform: 'scale(.6)' }, { opacity: 1, transform: 'none' }], { ease: 'bouncy' });
+      tween(total, sum(), { dur: 500 });
+      await sleep(140);
+    }
+    morphText(sub, `已释放 ${fmtSize(freed)} · 已移入回收站`);
+    toast(M.toast, `清理完成，释放了 <b>${fmtSize(freed)}</b>`, { icon: 'sparkles' });
+  };
+  scan();
+}
+goPage('clipboard', $('a[data-p="clipboard"]', M.nav), true);
+
+/* ================================================================
+   3. OCR
+   ================================================================ */
+const O = { stage: $('#ocr'), sel: $('#osel'), beam: $('#obeam'), size: $('#osize'), cur: $('#ocur'), flash: $('#oflash'), card: $('#ocard'), src: $('#osrc'), dst: $('#odst'), merge: true, running: false, played: false };
+const SRC_RAW = ['Celestial Sigil', 'Summons the impending doom.', 'Can only be used after defeating', 'the Lunatic Cultist and all four pillars.'];
+const DST_MERGED = '天界符印\n召唤迫在眉睫的末日。只有在击败拜月教邪教徒和全部四根天界柱之后才能使用。';
+const DST_RAW = '天界符印\n召唤迫在眉睫的末日。\n只能在击败之后使用\n拜月教邪教徒和全部四根柱子。';
+function renderSrc(stagger = 22) {
+  const lines = O.merge ? [SRC_RAW[0], SRC_RAW.slice(1).join(' ')] : SRC_RAW;
+  O.src.innerHTML = lines.map(l => l.split(' ').map(w => `<span class="w">${esc(w)} </span>`).join('')).join('<br>');
+  $$('.w', O.src).forEach((w, i) => anim(w, [{ opacity: 0, transform: 'translateY(5px)', filter: 'blur(5px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }], { ease: 'smooth', delay: i * stagger }));
+}
+async function renderDst(wait = 750) {
+  O.dst.innerHTML = '<div class="sk" style="width:38%"></div><div class="sk" style="width:92%"></div><div class="sk" style="width:64%"></div>';
+  anim(O.dst, [{ opacity: 0 }, { opacity: 1 }], { ease: 'out', dur: 200 });
+  await sleep(wait);
+  revealChars(O.dst, O.merge ? DST_MERGED : DST_RAW, 12);
+}
+function resetOCR() {
+  [O.sel, O.beam, O.size, O.cur, O.flash, O.card, ...$$('i', O.sel)].forEach(el => el.getAnimations().forEach(a => a.cancel()));
+  O.card.style.visibility = 'hidden'; O.card.classList.remove('lifted'); $('#opin').classList.remove('on');
+  O.sel.style.opacity = 0; O.size.style.opacity = 0; O.cur.style.opacity = 0;
+}
+async function playOCR() {
+  if (O.running) return;
+  O.running = true; O.played = true;
+  resetOCR();
+  if (RM) { O.sel.style.cssText += ';opacity:1;width:316px;height:140px'; $$('i', O.sel).forEach(h => h.style.transform = 'none'); O.card.style.visibility = 'visible'; renderSrc(0); revealChars(O.dst, DST_MERGED, 0); O.running = false; return; }
+  await sleep(250);
+  anim(O.cur, [{ opacity: 0, transform: 'translate(230px, 260px) scale(.6)' }, { opacity: 1, transform: 'translate(24px, 32px) scale(1)' }], { ease: 'smooth', dur: 620, fill: 'forwards' });
+  anim(O.flash, [{ opacity: 0 }, { opacity: .55, offset: .15 }, { opacity: 0 }], { ease: 'out', dur: 420 });
+  anim(O.sel, [{ opacity: 0 }, { opacity: 1 }], { ease: 'out', dur: 300, fill: 'forwards' });
+  await sleep(640);
+  const grow = anim(O.sel, [{ width: '0px', height: '0px', opacity: 1 }, { width: '316px', height: '140px', opacity: 1 }], { ease: 'smooth', dur: 760, fill: 'forwards' });
+  anim(O.cur, [{ opacity: 1, transform: 'translate(24px, 32px)' }, { opacity: 1, transform: 'translate(340px, 172px)' }], { ease: 'smooth', dur: 760, fill: 'forwards' });
+  anim(O.size, [{ opacity: 0 }, { opacity: 1 }], { ease: 'out', dur: 200, fill: 'forwards' });
+  let live = true;
+  (function upd() { const w = O.sel.offsetWidth, h = O.sel.offsetHeight; O.size.textContent = `${Math.round(w)} × ${Math.round(h)}`; O.size.style.transform = `translateY(${32 + h + 6}px)`; if (live) requestAnimationFrame(upd); })();
+  await grow.finished; live = false; O.size.textContent = '316 × 140';
+  anim(O.cur, [{ opacity: 1 }, { opacity: 0 }], { ease: 'out', dur: 200, fill: 'forwards' });
+  $$('i', O.sel).forEach((h, i) => anim(h, [{ transform: 'scale(0)' }, { transform: 'scale(1)' }], { ease: 'bouncy', delay: i * 45, fill: 'both' }));
+  await sleep(180);
+  await anim(O.beam, [{ top: '0%', opacity: 0 }, { opacity: 1, offset: .15 }, { opacity: 1, offset: .85 }, { top: '100%', opacity: 0 }], { ease: 'inout', dur: 720 }).finished;
+  O.card.style.visibility = 'visible';
+  anim(O.card, [{ opacity: 0, transform: 'translateX(-18px) scale(.9)', filter: 'blur(10px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }], { ease: 'bouncy' });
+  renderSrc();
+  O.dst.innerHTML = '';
+  await sleep(200);
+  await renderDst();
+  O.running = false;
+}
+$('#oreplay').onclick = playOCR;
+$('#oclose').onclick = () => anim(O.card, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.94)', filter: 'blur(6px)' }], { ease: 'in', dur: 180, fill: 'forwards' }).finished.then(() => { resetOCR(); toast($('#otoast'), '已关闭 · 点「重播」再来一次', { icon: 'x' }); });
+$('#omerge').onclick = e => { O.merge = !O.merge; e.currentTarget.classList.toggle('on', O.merge); renderSrc(8); renderDst(380); };
+$('#ocopy1').onclick = e => copyMorph(e.currentTarget, '已复制');
+$('#ocopy2').onclick = e => copyMorph(e.currentTarget, '已复制');
+$('#opin').onclick = e => { const b = e.currentTarget; b.classList.toggle('on'); O.card.classList.toggle('lifted', b.classList.contains('on')); pop(O.card, .98); if (b.classList.contains('on')) toast($('#otoast'), '已钉到屏幕，会一直置顶', { icon: 'pin' }); };
+
+/* ================================================================
+   4. Widget
+   ================================================================ */
+let TODOS = [
+  { k: 't1', text: '修复羽毛球碰撞判定', done: true },
+  { k: 't2', text: 'Moonrealm：月之领主掉落表', due: '今天', soon: true },
+  { k: 't3', text: 'HOI4 国策树本地化检查', due: '周五' },
+  { k: 't4', text: '导出 pistol 动画到 Godot' },
+];
+let NOTE = { t: 'Godot 导出备忘', b: '导出前关掉 debug 碰撞显示。\nAndroid 包名：com.local.badminton\n记得同步 export_presets.cfg。' };
+const W = { shell: $('#wshell'), body: $('#wbody'), tab: 'todo', remain: 18 * 60 + 42, total: 25 * 60, running: true, count: 3 };
+const sortTodos = () => [...TODOS.filter(t => !t.done), ...TODOS.filter(t => t.done)];
+const todoHTML = t => `<div class="todo ${t.done ? 'done' : ''}" data-key="${t.k}"><button class="cbx round ${t.done ? 'on' : ''}">${TICK}</button><span class="label">${esc(t.text)}</span>${t.due ? `<span class="due ${t.soon ? 'soon' : ''}">${t.due}</span>` : ''}<button class="del" title="删除">${ic('x')}</button></div>`;
+const todoPane = () => `<div class="todos">${sortTodos().map(todoHTML).join('')}</div><label class="add">${ic('plus')}<input placeholder="添加待办，回车确认"></label>`;
+const notePane = () => `<input class="note-t" value="${esc(NOTE.t)}"><textarea class="note-ta">${esc(NOTE.b)}</textarea><div class="saved"><span class="dot"></span><span class="st">已保存</span></div>`;
+function renderTodos(pane) {
+  const list = $('.todos', pane);
+  animateHeight(W.body, () => flip(list, () => { list.innerHTML = sortTodos().map(todoHTML).join(''); }, 30));
+  updateCount();
+}
+function updateCount() {
+  const n = TODOS.filter(t => !t.done).length;
+  const s = `· ${n} 项待办`;
+  if ($('#pcount').textContent !== s) morphText($('#pcount'), s);
+}
+function bindTodo(pane) {
+  updateCount();
+  pane.addEventListener('click', e => {
+    const row = e.target.closest('.todo'); if (!row) return;
+    const t = TODOS.find(x => x.k === row.dataset.key);
+    if (e.target.closest('.cbx')) {
+      t.done = !t.done;
+      const b = $('.cbx', row);
+      b.classList.toggle('on', t.done); row.classList.toggle('done', t.done); pop(b, .7);
+      updateCount();
+      clearTimeout(W.sortT); W.sortT = setTimeout(() => renderTodos(pane), RM ? 0 : 650);
+    } else if (e.target.closest('.del')) {
+      const h = row.offsetHeight;
+      anim(row, [{ height: h + 'px', opacity: 1, transform: 'none' }, { height: '0px', paddingTop: '0px', paddingBottom: '0px', opacity: 0, transform: 'translateX(20px)' }], { ease: 'in', dur: 220, fill: 'forwards' }).finished.then(() => {
+        const i = TODOS.indexOf(t); TODOS.splice(i, 1); renderTodos(pane);
+        toast($('#wtoast') || makeDeskToast(), '已删除待办', { icon: 'trash-2', undo: () => { TODOS.splice(i, 0, t); if (W.tab === 'todo') renderTodos($('.w-pane', W.body)); else updateCount(); } });
+      });
+    }
+  });
+  const input = $('.add input', pane);
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && input.value.trim()) {
+      TODOS.unshift({ k: 'n' + Date.now(), text: input.value.trim() });
+      input.value = ''; renderTodos(pane);
+    }
+  });
+}
+function bindNote(pane) {
+  const st = $('.saved', pane), lab = $('.st', pane);
+  const onEdit = () => {
+    NOTE.t = $('.note-t', pane).value; NOTE.b = $('.note-ta', pane).value;
+    if (!st.classList.contains('editing')) { st.classList.add('editing'); morphText(lab, '编辑中…'); }
+    clearTimeout(W.saveT);
+    W.saveT = setTimeout(() => { st.classList.remove('editing'); morphText(lab, '已自动保存', { dir: -1 }); pop($('.dot', st), .5); }, RM ? 0 : 800);
+  };
+  $('.note-t', pane).addEventListener('input', onEdit);
+  $('.note-ta', pane).addEventListener('input', onEdit);
+}
+function showTab(tab, dir = 1, first) {
+  W.tab = tab;
+  const inner = tab === 'todo' ? todoPane() : notePane();
+  if (first) { W.body.innerHTML = `<div class="w-pane">${inner}</div>`; icons(); const p = W.body.firstElementChild; tab === 'todo' ? bindTodo(p) : bindNote(p); return; }
+  swapPane(W.body, inner, dir, nw => tab === 'todo' ? bindTodo(nw) : bindNote(nw));
+}
+function makeDeskToast() { const h = document.createElement('div'); h.className = 'toast-host'; h.id = 'wtoast'; h.style.bottom = '50px'; $('.desk').appendChild(h); return h; }
+seg($('#wtabs'), (v, d) => showTab(v, d));
+showTab('todo', 1, true);
+
+/* focus timer */
+const fmtT = s => String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+const C = 2 * Math.PI * 15;
+function updTimer(dir = 1) {
+  roll($('#wtime'), fmtT(W.remain), dir); roll($('#ptime'), fmtT(W.remain), dir);
+  $$('.ring .fg').forEach(c => c.style.strokeDashoffset = C * (1 - W.remain / W.total));
+}
+setInterval(() => { if (W.running && W.remain > 0) { W.remain--; updTimer(); } }, 1000);
+updTimer();
+$('#wplay').onclick = e => {
+  W.running = !W.running;
+  e.currentTarget.classList.toggle('done', !W.running);
+  $('#wfocus').classList.toggle('paused', !W.running); $('#wpill').classList.toggle('paused', !W.running);
+  morphText($('#wlbl'), W.running ? '专注中 · 今日第 3 个' : '已暂停 · 点 ▶ 继续');
+};
+$('#wreset').onclick = e => {
+  pop($('svg', e.currentTarget), .7);
+  anim($('svg', e.currentTarget), [{ transform: 'rotate(0)' }, { transform: 'rotate(-360deg)' }], { ease: 'smooth', dur: 700 });
+  $$('.ring').forEach(r => r.classList.add('reset'));
+  W.remain = W.total; updTimer(-1);
+  setTimeout(() => $$('.ring').forEach(r => r.classList.remove('reset')), 800);
+};
+/* collapse <-> pill morph */
+function toggleWidget(collapse) {
+  const s = W.shell, r0 = s.getBoundingClientRect();
+  s.getAnimations().forEach(a => a.cancel());
+  s.classList.toggle('collapsed', collapse);
+  const r1 = s.getBoundingClientRect();
+  anim(s, [{ width: r0.width + 'px', height: r0.height + 'px', borderRadius: collapse ? '18px' : '999px' }, { width: r1.width + 'px', height: r1.height + 'px', borderRadius: collapse ? '999px' : '18px' }], { ease: collapse ? 'smooth' : 'bouncy' });
+  const inner = collapse ? $('#wpill') : $('#wcard');
+  anim(inner, [{ opacity: 0, filter: 'blur(8px)', transform: 'scale(.94)' }, { opacity: 1, filter: 'blur(0)', transform: 'none' }], { ease: 'smooth', delay: 80 });
+  if (!collapse) requestAnimationFrame(() => $('#wtabs')._place());
+}
+$('#wcollapse').onclick = () => toggleWidget(true);
+$('#wpill').onclick = () => toggleWidget(false);
+
+/* ================================================================
+   5. Motion curves
+   ================================================================ */
+const CURVES = [
+  ['snappy', '利落', '选择、高亮、按压、切换。最常用的一条。'],
+  ['smooth', '顺滑', '页面切换、面板展开、尺寸变化。没有回弹。'],
+  ['bouncy', '弹性', '弹出、打勾、强调。只在需要"惊喜"时用。'],
+];
+$('#curves').innerHTML = CURVES.map(([k, n, d], i) => {
+  const pts = EASE[k].replace(/linear\(|\)/g, '').split(',').map(Number);
+  const W2 = 240, H = 70, pad = 8;
+  const path = pts.map((v, j) => `${j ? 'L' : 'M'}${(j / (pts.length - 1) * W2).toFixed(1)},${(pad + H - v * H * .82).toFixed(1)}`).join(' ');
+  return `<div class="curve spot reveal" style="--i:${i}" data-k="${k}"><h4>${n}<span>${k} · ${DUR[k]}ms</span></h4><p>${d}</p>
+    <svg class="plot" viewBox="0 0 240 86" preserveAspectRatio="none"><line x1="0" x2="240" y1="${(pad + H - H * .82).toFixed(1)}" y2="${(pad + H - H * .82).toFixed(1)}"/><path class="c" d="${path}"/></svg>
+    <div class="track"><span class="dot" style="transition: left ${DUR[k] * 1.4}ms ${EASE[k]}"></span></div></div>`;
+}).join('');
+$$('.curve').forEach(c => {
+  c.addEventListener('click', () => c.classList.toggle('go'));
+  const p = $('path.c', c), len = p.getTotalLength();
+  p.style.strokeDasharray = len; p.style.strokeDashoffset = len; c._len = len;
+});
+
+/* ================================================================
+   Global: spotlight, scroll reveal, auto-play
+   ================================================================ */
+document.addEventListener('pointermove', e => {
+  const el = e.target.closest && e.target.closest('.spot');
+  if (!el) return;
+  const r = el.getBoundingClientRect();
+  el.style.setProperty('--px', (e.clientX - r.left) + 'px');
+  el.style.setProperty('--py', (e.clientY - r.top) + 'px');
+});
+const io = new IntersectionObserver(entries => entries.forEach(en => {
+  if (!en.isIntersecting) return;
+  const el = en.target;
+  el.classList.add('in'); io.unobserve(el);
+  if (el.contains(L.el) && !L.opened) { L.opened = true; setTimeout(() => openL(true), RM ? 0 : 250); }
+  if (el.contains(O.stage) && !O.played) setTimeout(playOCR, RM ? 0 : 350);
+  if (el.classList.contains('curve')) { const p = $('path.c', el); anim(p, [{ strokeDashoffset: el._len }, { strokeDashoffset: 0 }], { ease: 'inout', dur: 1100, delay: 200, fill: 'forwards' }); setTimeout(() => el.classList.add('go'), RM ? 0 : 900); }
+}), { threshold: .25 });
+$$('.reveal').forEach(el => io.observe(el));
+$('#replayAll').onclick = e => {
+  anim($('svg', e.currentTarget), [{ transform: 'rotate(0)' }, { transform: 'rotate(-360deg)' }], { ease: 'smooth', dur: 700 });
+  openL(true); playOCR();
+  $$('.curve').forEach(c => { c.classList.remove('go'); setTimeout(() => c.classList.add('go'), 300); });
+};
+icons();
+document.fonts && document.fonts.ready.then(() => {
+  $$('.seg').forEach(s => s._place && s._place());
+  placeNav($('a.on', M.nav), true);
+  setSel();
+  if (M.pg && M.page === 'clipboard') placeHL($('.clips .hl', M.pg), M.rows[M.sel], true);
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,66 @@
+[package]
+name = "pocket"
+version = "0.1.0"
+description = "Pocket"
+authors = ["you"]
+edition = "2024"
+
+# See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
+
+[lib]
+# The `_lib` suffix may seem redundant but it is necessary
+# to make the lib name unique and wouldn't conflict with the bin name.
+# This seems to be only an issue on Windows, see https://github.com/rust-lang/cargo/issues/8519
+name = "pocket_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["protocol-asset", "tray-icon"] }
+tauri-plugin-opener = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tauri-plugin-global-shortcut = "2.4.1"
+tauri-plugin-autostart = "2.7.0"
+tauri-plugin-single-instance = "2.5.5"
+tauri-plugin-updater = "2"
+rusqlite = { version = "0.43.0", features = ["bundled"] }
+clipboard-win = "5.4.3"
+image = { version = "0.25.10", default-features = false, features = ["png", "bmp"] }
+windows = { version = "0.62.2", features = [
+    "Win32_Foundation", "Win32_UI_WindowsAndMessaging", "Win32_System_DataExchange", "Win32_UI_Accessibility",
+    "Win32_System_Threading", "Win32_UI_Input_KeyboardAndMouse", "Win32_System_LibraryLoader", "Win32_Storage_FileSystem", "Win32_Graphics_Dwm",
+    # WinRT OCR
+    "Foundation", "Foundation_Collections", "Globalization", "Graphics_Imaging", "Media_Ocr", "Storage_Streams",
+] }
+# PaddleOCR (optional engine; models are downloaded from Settings). paddle-ocr-rs is written
+# against ort 2.0.0-rc.10 exactly — newer rc versions changed the API. ONNX Runtime 1.22 is
+# downloaded once at build time by ort's build script and linked statically.
+paddle-ocr-rs = "0.6.1"
+ort = "=2.0.0-rc.10"
+sha2 = "0.10"
+# system-proxy: honour the Windows proxy setting (e.g. Clash) even when launched without env vars.
+reqwest = { version = "0.13", default-features = false, features = ["json", "rustls", "form", "query", "system-proxy"] }
+chrono = { version = "0.4.45", default-features = false, features = ["clock", "std"] }
+jwalk = "0.9.0"
+rayon = "1.12.0"
+pinyin = "0.11.0"
+notify = "9.0.0"
+xcap = "0.9.11"
+
+# Search scans ~1M names and screenshots are encoded on every capture: keep code optimised
+# even in dev builds (unoptimised image/search code is ~10x slower).
+[profile.dev.package.pocket]
+opt-level = 2
+
+[profile.dev.package."*"]
+opt-level = 2
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = 3
+panic = "abort"
+strip = true
