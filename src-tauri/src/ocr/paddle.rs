@@ -28,6 +28,7 @@ const FILES: &[(&str, &str, &str, u64)] = &[
     ("rec.onnx", "PP-OCRv5/rec/ch_PP-OCRv5_rec_mobile.onnx", "5825fc7ebf84ae7a412be049820b4d86d77620f204a041697b0494669b1742c5", 16_631_306),
     ("cls.onnx", "PP-OCRv4/cls/ch_ppocr_mobile_v2.0_cls_mobile.onnx", "e47acedf663230f8863ff1ab0e64dd2d82b838fceb5957146dab185a89d6215c", 585_532),
 ];
+const USER_AGENT: &str = concat!("Pocket/", env!("CARGO_PKG_VERSION"));
 /// Glyphs smaller than this are upscaled before detection (measured best on the sample set).
 const TARGET_GLYPH: f32 = 18.0;
 
@@ -92,9 +93,21 @@ pub async fn download(dir: PathBuf, progress: impl Fn(u64) + Send) -> Result<(),
     result
 }
 
+/// Short, readable reason (reqwest's message embeds the signed CDN URL).
+fn download_error(name: &str, e: &reqwest::Error) -> String {
+    let why = match e.status() {
+        Some(s) => format!("服务器返回 {}", s.as_u16()),
+        None if e.is_timeout() => "连接超时".into(),
+        None if e.is_connect() => "无法连接服务器，请检查网络或代理".into(),
+        None => { let mut s = e.to_string(); if let Some(u) = e.url() { s = s.replace(&format!(" for url ({u})"), ""); } s }
+    };
+    format!("下载 {name} 失败：{why}")
+}
+
 async fn download_inner(dir: &Path, progress: &(impl Fn(u64) + Send)) -> Result<(), String> {
     fs::create_dir_all(dir).map_err(|e| e.to_string())?;
-    let client = reqwest::Client::builder().build().map_err(|e| e.to_string())?;
+    // ModelScope's CDN answers 403 to requests without a User-Agent.
+    let client = reqwest::Client::builder().user_agent(USER_AGENT).build().map_err(|e| e.to_string())?;
     let mut done_before = 0u64;
     for (name, remote, sha, size) in FILES {
         let target = dir.join(name);
@@ -111,7 +124,7 @@ async fn download_inner(dir: &Path, progress: &(impl Fn(u64) + Send)) -> Result<
             .send()
             .await
             .and_then(|r| r.error_for_status())
-            .map_err(|e| format!("下载 {name} 失败：{e}"))?;
+            .map_err(|e| download_error(name, &e))?;
         let mut f = fs::File::create(&part).map_err(|e| e.to_string())?;
         let mut got = 0u64;
         while let Some(chunk) = resp.chunk().await.map_err(|e| format!("下载 {name} 中断：{e}"))? {
@@ -239,6 +252,16 @@ mod tests {
         let lines = group_lines(vec![b("世界", 120.0, 2.0), b("Hello", 0.0, 40.0), b("你好", 0.0, 0.0), b("world", 60.0, 41.0)]);
         let t: Vec<&str> = lines.iter().map(|l| l.text.as_str()).collect();
         assert_eq!(t, ["你好世界", "Hello world"]);
+    }
+
+    /// Real download of all three models into a temp folder (network; run on demand).
+    #[test]
+    #[ignore]
+    fn download_from_modelscope() {
+        let dir = std::env::temp_dir().join(format!("pocket-model-dl-{}", std::process::id()));
+        tauri::async_runtime::block_on(download(dir.clone(), |_| {})).unwrap();
+        assert_eq!(status(&dir).state, "ready");
+        let _ = fs::remove_dir_all(&dir);
     }
 
     #[test]

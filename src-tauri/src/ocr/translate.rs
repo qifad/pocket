@@ -27,7 +27,7 @@ pub struct Translation {
 
 fn client() -> &'static reqwest::Client {
     static C: OnceLock<reqwest::Client> = OnceLock::new();
-    C.get_or_init(|| reqwest::Client::builder().timeout(Duration::from_secs(10)).build().expect("http client"))
+    C.get_or_init(|| reqwest::Client::builder().user_agent(concat!("Pocket/", env!("CARGO_PKG_VERSION"))).timeout(Duration::from_secs(10)).build().expect("http client"))
 }
 
 fn short(e: &reqwest::Error) -> String {
