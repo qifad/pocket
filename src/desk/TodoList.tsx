@@ -31,7 +31,7 @@ export function TodoList({ todos, compact = false }: { todos: Todo[] | null; com
   const [draft, setDraft] = useState("");
   const [editing, setEditing] = useState<number | null>(null);
   const [menu, setMenu] = useState<number | null>(null);
-  const drag = useRef<{ id: number; y0: number; started: boolean; pointer: number } | null>(null);
+  const drag = useRef<{ id: number; y0: number; y: number; grab: number; started: boolean; pointer: number } | null>(null);
   const [dragId, setDragId] = useState<number | null>(null);
 
   // Server order wins, except right after a check-off so the tick and strike-through play first.
@@ -89,37 +89,61 @@ export function TodoList({ todos, compact = false }: { todos: Todo[] | null; com
   };
 
   // Pointer drag of open items: the row follows the pointer, the others make room (FLIP).
+  // Positions come from offsetTop (layout), never getBoundingClientRect: the other rows are
+  // mid-FLIP while dragging, and measuring their animated boxes made the target flip-flop.
+  const dragRow = () => (drag.current ? list.current?.querySelector<HTMLElement>(`[data-key="${drag.current.id}"]`) ?? null : null);
+  /** Pin the dragged row under the pointer, wherever its slot currently is. */
+  const placeDragged = () => {
+    const d = drag.current, row = dragRow(), l = list.current;
+    if (!d?.started || !row || !l) return;
+    row.style.transform = `translateY(${d.y - d.grab - (l.getBoundingClientRect().top + row.offsetTop)}px)`;
+  };
+  useLayoutEffect(placeDragged, [view]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const onPointerDown = (e: RPointerEvent, t: Todo) => {
     if (t.done || e.button !== 0 || (e.target as HTMLElement).closest("button, input, .due-menu")) return;
-    drag.current = { id: t.id, y0: e.clientY, started: false, pointer: e.pointerId };
+    const row = e.currentTarget as HTMLElement;
+    drag.current = { id: t.id, y0: e.clientY, y: e.clientY, grab: e.clientY - row.getBoundingClientRect().top, started: false, pointer: e.pointerId };
   };
   const onPointerMove = (e: RPointerEvent) => {
     const d = drag.current;
     if (!d) return;
+    d.y = e.clientY;
     if (!d.started) {
       if (Math.abs(e.clientY - d.y0) < 5) return;
       d.started = true;
       setDragId(d.id);
-      (e.currentTarget as HTMLElement).setPointerCapture(d.pointer);
+      try { (e.currentTarget as HTMLElement).setPointerCapture(d.pointer); } catch { /* pointer already gone */ }
     }
-    const rows = [...(list.current?.querySelectorAll<HTMLElement>(".todo:not(.done)") ?? [])];
-    let idx = rows.findIndex((r) => e.clientY < r.getBoundingClientRect().top + r.offsetHeight / 2);
-    if (idx < 0) idx = rows.length - 1;
+    placeDragged();
+    const row = dragRow(), l = list.current;
+    if (!row || !l) return;
+    // Centre of the dragged row in list coordinates vs. the layout centres of the others.
+    const centre = d.y - d.grab - l.getBoundingClientRect().top + row.offsetHeight / 2;
+    const others = [...l.querySelectorAll<HTMLElement>(".todo:not(.done)")].filter((r) => r !== row);
+    const idx = others.filter((r) => r.offsetTop + r.offsetHeight / 2 < centre).length;
     setView((v) => {
       const openItems = v.filter((x) => !x.done);
       const from = openItems.findIndex((x) => x.id === d.id);
       if (from < 0 || from === idx) return v;
       const moved = [...openItems];
       const [it] = moved.splice(from, 1);
-      moved.splice(Math.min(idx, moved.length), 0, it);
+      moved.splice(idx, 0, it);
       return [...moved, ...v.filter((x) => x.done)];
     });
   };
   const onPointerUp = () => {
     const d = drag.current;
+    const row = dragRow();
     drag.current = null;
     if (!d?.started) return;
     setDragId(null);
+    // Settle into the slot from wherever the pointer left it.
+    if (row) {
+      const from = row.style.transform;
+      row.style.transform = "";
+      if (from) anim(row, [{ transform: from }, { transform: "none" }], { ease: "bouncy" });
+    }
     desk.todosReorder(viewRef.current.filter((x) => !x.done).map((x) => x.id)).catch((e) => toast(errMsg(e), { tone: "error" }));
   };
 

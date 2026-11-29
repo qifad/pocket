@@ -31,12 +31,12 @@
 .due-preview svg.lucide { width: 12px; height: 12px; }
 @keyframes chipIn { from { opacity: 0; transform: scale(.7); } }
 
-.todos { display: grid; gap: 1px; }
+.todos { position: relative; display: grid; gap: 1px; }
 .todo { position: relative; display: flex; align-items: center; gap: 10px; padding: 7px 6px; border-radius: 9px; transition: background var(--dur-fast); touch-action: none; }
 .todo:hover { background: var(--surface-hover); }
 .todo .grip { width: 14px; height: 14px; color: var(--text-3); margin: 0 -6px 0 -4px; opacity: 0; cursor: grab; transition: opacity .15s; }
 .todo:hover .grip { opacity: 1; }
-.todo.dragging { background: var(--surface); box-shadow: var(--shadow), 0 0 0 1px var(--border); z-index: 2; cursor: grabbing; }
+.todo.dragging { background: var(--surface); box-shadow: var(--shadow-lg), 0 0 0 1px var(--border); z-index: 2; cursor: grabbing; scale: 1.02; transition: background var(--dur-fast), scale var(--dur-bouncy) var(--spring-bouncy); }
 .todo.dragging .grip { opacity: 1; }
 .todo .label { position: relative; flex: 0 1 auto; margin-right: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: color .35s; }
 .todo .label::after { content: ""; position: absolute; left: 0; right: 0; top: 52%; height: 1.5px; border-radius: 1px; background: currentColor; transform: scaleX(0); transform-origin: left; transition: transform .4s var(--ease-out); }

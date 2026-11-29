@@ -73,7 +73,10 @@ export function useFlip(ref: RefObject<HTMLElement | null>, deps: DependencyList
       const a = el.getBoundingClientRect();
       next.set(key, a);
       const b = prev.current?.get(key);
-      if (b) {
+      // A row being dragged is positioned by the pointer, not animated.
+      if (el.classList.contains("dragging")) {
+        // nothing
+      } else if (b) {
         const dx = b.left - a.left, dy = b.top - a.top;
         if (Math.abs(dx) + Math.abs(dy) > 0.5) anim(el, [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "translate(0, 0)" }]);
       } else {
